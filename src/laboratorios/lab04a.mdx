@@ -1,0 +1,47 @@
+export const meta = { numero: '4A', capitulo: '4-modulaciones', titulo: 'Modulación de amplitud (AM, DSB-SC, SSB) y superheterodino', archivo: 'lab04a_am.m' };
+
+### Objetivos
+
+1. Generar una señal AM y medir su envolvente, su espectro y sus potencias.
+2. Simular un detector de envolvente y elegir su constante de tiempo RC.
+3. Comparar AM, DSB-SC y SSB en espectro, potencia y ancho de banda.
+4. Calcular la frecuencia imagen de un superheterodino y su rechazo.
+
+### Materiales
+
+- MATLAB (sin toolboxes adicionales), GNU Octave o MATLAB Online.
+- Archivo `lab04a_am.m`.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 4 → Laboratorio MATLAB), con los mismos parámetros.
+
+### Procedimiento
+
+1. Ejecute el archivo con los valores por defecto y compare con la tabla de resultados esperados.
+2. **Parte 1.** Pruebe m = 0, 0,5, 1 y 1,2. Anote $V_{\max}$, $V_{\min}$ y la eficiencia. ¿Qué pasa con m = 1,2?
+3. **Parte 2.** Pruebe RC = 5 µs, 40 µs y 150 µs. Describa la salida del detector en cada caso.
+4. **Parte 3.** Compare las potencias y los anchos de banda de AM, DSB-SC y SSB.
+5. **Parte 4.** Cambie la FI a 10 700 kHz y luego la Q a 10. Anote el rechazo de imagen.
+
+### Resultados esperados (con los valores por defecto)
+
+| Parte | Magnitud | Valor esperado |
+|---|---|---|
+| 1 | Componentes (95, 100, 105 kHz) | 2,5 V; 10 V; 2,5 V |
+| 1 | $P_c$, $P_{BL}$, $P_t$, eficiencia | 1 W; 0,0625 W c/u; 1,125 W; 11,11 % |
+| 2 | RC máximo; error del detector (RC = 40 µs) | 59,68 µs; ≈ 3,2 % |
+| 3 | Potencia DSB-SC y SSB respecto de AM | 24,2 % y 12,1 % |
+| 4 | $f_{OL}$, $f_{im}$, rechazo de imagen | 1055 kHz; 1510 kHz; 38,57 dB |
+
+![Parte 1: señal AM y su espectro](/laboratorios/img/lab04a_fig1.png)
+
+![Parte 2: detector de envolvente](/laboratorios/img/lab04a_fig2.png)
+
+![Parte 3: AM, DSB-SC y SSB](/laboratorios/img/lab04a_fig3.png)
+
+![Parte 4: filtro de RF y frecuencia imagen](/laboratorios/img/lab04a_fig4.png)
+
+### Preguntas para el informe
+
+1. Con m = 1,2, ¿qué le pasa a la envolvente? ¿Por qué ya no sirve un detector de envolvente?
+2. Con RC = 5 µs y con RC = 150 µs aparecen dos defectos distintos. Nómbrelos y explíquelos.
+3. ¿Qué porcentaje de la potencia de AM lleva la información? ¿Cómo lo mejoran DSB-SC y SSB, y qué se pierde a cambio?
+4. ¿Por qué una FI alta mejora el rechazo de imagen? ¿Qué desventaja tiene?

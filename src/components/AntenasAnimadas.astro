@@ -1,0 +1,150 @@
+---
+// Antenas animadas: diagrama de radiación calculado y ondas que salen con la intensidad de cada dirección.
+---
+<div class="antenas" data-antenas>
+  <p class="sim-titulo">Animación: antenas, de la básica a la avanzada</p>
+  <div class="sim-controles">
+    <label><span>Tipo de antena</span>
+      <select data-tipo>
+        <option value="dipolo">1. Dipolo de media onda (λ/2)</option>
+        <option value="monopolo">2. Monopolo de cuarto de onda (λ/4)</option>
+        <option value="yagi">3. Yagi-Uda (TV, enlaces)</option>
+        <option value="patch">4. Parche o «patch» (celulares, GPS, Wi-Fi)</option>
+        <option value="parabolica">5. Parabólica (satélite, microondas)</option>
+        <option value="arreglo">6. Arreglo de fase con beamforming (5G, Starlink)</option>
+      </select>
+    </label>
+    <label data-c1><span data-c1-et></span><input type="range" data-p1 /></label>
+    <label data-c2><span data-c2-et></span><input type="range" data-p2 /></label>
+  </div>
+  <div class="ant-graficas">
+    <canvas data-escena aria-label="Antena irradiando"></canvas>
+    <canvas data-polar aria-label="Diagrama de radiación"></canvas>
+  </div>
+  <div class="ant-datos" data-datos></div>
+</div>
+
+<style is:global>
+  .antenas { border: 1px solid var(--borde); border-top: 4px solid #0e7490; border-radius: var(--radio); padding: 0.7rem 1rem 1rem; margin: 1rem 0; background: #fff; }
+  .ant-graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+  .ant-graficas canvas { width: 100%; height: 320px; background: #0f1d33; border-radius: 6px; }
+  .ant-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0.5rem; margin-top: 0.6rem; font-size: 0.88rem; }
+  .ant-datos div { background: var(--fondo-suave); border-radius: 8px; padding: 0.45rem 0.7rem; }
+  .ant-datos strong { color: var(--azul); }
+</style>
+
+<script>
+  type Def = { p1?: [string, number, number, number, number]; p2?: [string, number, number, number, number];
+    F: (th: number, a: number, b: number) => number; ganancia: (a: number, b: number) => string; uso: string; como: string };
+  // th: ángulo en el plano del dibujo, 0 = derecha (dirección principal), en radianes
+  // |2·J1(u)/u| (apertura circular uniforme); J1 por la integral de Bessel con regla de Simpson
+  const sinc2 = (u: number) => {
+    if (Math.abs(u) < 1e-6) return 1;
+    const M = 2 * Math.ceil(100 + 2 * Math.abs(u)), h = Math.PI / M;
+    let s = 0;
+    for (let i = 0; i <= M; i++) s += (i === 0 || i === M ? 1 : i % 2 ? 4 : 2) * Math.cos(i * h - u * Math.sin(i * h));
+    return Math.abs((2 * ((s * h) / 3 / Math.PI)) / u);
+  };
+  const arreglo = (N: number, psi: number) => (Math.abs(Math.sin(psi / 2)) < 1e-9 ? 1 : Math.abs(Math.sin((N * psi) / 2) / (N * Math.sin(psi / 2))));
+  const DEFS: Record<string, Def> = {
+    dipolo: { F: (th) => { const s = Math.cos(th); return Math.abs(s) < 1e-6 ? 0 : Math.abs(Math.cos((Math.PI / 2) * Math.sin(th)) / s); },
+      ganancia: () => '2,15 dBi', uso: 'Radio FM, TV, base de casi todas las antenas', como: 'Dos varillas de λ/4 alimentadas en el centro. Irradia como una «dona»: máximo al costado, nada en la punta.' },
+    monopolo: { F: (th) => { if (Math.sin(th) > 0.02) return 0; const s = Math.cos(th); return Math.abs(s) < 1e-6 ? 0 : Math.abs(Math.cos((Math.PI / 2) * Math.sin(th)) / s); },
+      ganancia: () => '5,15 dBi (sobre plano de tierra)', uso: 'Radio AM (torres), antenas de autos y walkie-talkies', como: 'Media dipolo sobre un plano de tierra que hace de «espejo». Sólo irradia hacia arriba.' },
+    yagi: { p1: ['Número de elementos', 3, 15, 1, 6], F: (th, N) => arreglo(N, (Math.PI / 2) * (Math.cos(th) - 1) - Math.PI / N) * Math.abs(Math.cos(th / 2)),
+      ganancia: (N) => `≈ ${(5 + 1.1 * N).toFixed(0)} dBi (con ${N} elementos)`, uso: 'TV terrestre, enlaces punto a punto, radioaficionados', como: 'Un dipolo activo, un reflector detrás y varios directores delante que concentran la energía hacia adelante.' },
+    patch: { F: (th) => (Math.cos(th) > 0 ? Math.cos(th) ** 1.3 : 0.08 * Math.abs(Math.cos(th))),
+      ganancia: () => '6 – 9 dBi', uso: 'Celulares, GPS, Wi-Fi, antenas planas de Starlink (como elementos del arreglo)', como: 'Una lámina de cobre sobre un plano de tierra en un circuito impreso: plana, barata y fácil de fabricar en arreglos.' },
+    parabolica: { p1: ['Diámetro en longitudes de onda (D/λ)', 2, 60, 1, 12], F: (th, D) => (Math.cos(th) > 0 ? sinc2(Math.PI * D * Math.sin(th)) : 0.02),
+      ganancia: (D) => `${(10 * Math.log10(0.6 * (Math.PI * D) ** 2)).toFixed(1)} dBi (η = 0,6); haz de ${(70 / D).toFixed(1)}°`, uso: 'TV satelital, TKSat-1, radioenlaces de microondas, radioastronomía', como: 'El plato refleja la energía hacia un haz muy angosto, como la luz de una linterna: más diámetro → más ganancia y haz más fino.' },
+    arreglo: { p1: ['Número de elementos N', 2, 32, 1, 8], p2: ['Ángulo de apuntamiento (beamforming)', -60, 60, 1, 20],
+      // elementos en vertical separados λ/2: ψ = π(sen θ − sen θ₀)
+      F: (th, N, b) => arreglo(N, Math.PI * (Math.sin(th) - Math.sin((b * Math.PI) / 180))) * (Math.cos(th) > 0 ? 1 : 0.05),
+      ganancia: (N) => `≈ ${(10 * Math.log10(N) + 5).toFixed(1)} dBi (N elementos de ~5 dBi)`, uso: '5G (Massive MIMO), terminal de Starlink, radares modernos', como: 'Muchas antenas pequeñas alimentadas con fases distintas: cambiando las fases el haz se mueve ELECTRÓNICAMENTE, sin mover la antena. Así el terminal de Starlink sigue a satélites que pasan rápido.' },
+  };
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-antenas]')) {
+    const sel = raiz.querySelector<HTMLSelectElement>('[data-tipo]')!;
+    const p1 = raiz.querySelector<HTMLInputElement>('[data-p1]')!, p2 = raiz.querySelector<HTMLInputElement>('[data-p2]')!;
+    const c1 = raiz.querySelector<HTMLElement>('[data-c1]')!, c2 = raiz.querySelector<HTMLElement>('[data-c2]')!;
+    const escena = raiz.querySelector<HTMLCanvasElement>('[data-escena]')!, polar = raiz.querySelector<HTMLCanvasElement>('[data-polar]')!;
+    const ce = escena.getContext('2d')!, cp = polar.getContext('2d')!;
+    let t = 0, ultimo = performance.now(), visible = false;
+
+    const configurar = () => {
+      const d = DEFS[sel.value];
+      for (const [cont, inp, def, et] of [[c1, p1, d.p1, '[data-c1-et]'], [c2, p2, d.p2, '[data-c2-et]']] as const) {
+        cont.style.display = def ? '' : 'none';
+        if (def) { inp.min = String(def[1]); inp.max = String(def[2]); inp.step = String(def[3]); inp.value = String(def[4]); }
+      }
+      pintarTexto();
+    };
+    const pintarTexto = () => {
+      const d = DEFS[sel.value], a = Number(p1.value), b = Number(p2.value);
+      if (d.p1) raiz.querySelector('[data-c1-et]')!.textContent = `${d.p1[0]}: ${a}`;
+      if (d.p2) raiz.querySelector('[data-c2-et]')!.textContent = `${d.p2[0]}: ${b}°`;
+      raiz.querySelector('[data-datos]')!.innerHTML =
+        `<div><strong>Ganancia típica:</strong> ${d.ganancia(a, b)}</div><div><strong>¿Dónde se usa?</strong> ${d.uso}</div><div><strong>¿Cómo funciona?</strong> ${d.como}</div>`;
+    };
+
+    const prep = (c: HTMLCanvasElement, ctx: CanvasRenderingContext2D) => {
+      const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+      if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); return [W, H];
+    };
+
+    const dibujarAntena = (tipo: string, x: number, y: number, a: number, b: number) => {
+      ce.strokeStyle = '#e2e8f0'; ce.fillStyle = '#e2e8f0'; ce.lineWidth = 3;
+      const brillo = 0.5 + 0.5 * Math.sin(2 * Math.PI * 1.2 * t);       // corriente oscilando en la antena
+      const corriente = (x0: number, y0: number, x1: number, y1: number) => { ce.strokeStyle = `rgba(251,191,36,${0.3 + 0.7 * brillo})`; ce.lineWidth = 5; ce.beginPath(); ce.moveTo(x0, y0); ce.lineTo(x1, y1); ce.stroke(); ce.lineWidth = 3; };
+      if (tipo === 'dipolo') { corriente(x, y - 45, x, y - 4); corriente(x, y + 4, x, y + 45); }
+      else if (tipo === 'monopolo') { corriente(x, y, x, y - 50); ce.strokeStyle = '#64748b'; ce.beginPath(); ce.moveTo(x - 70, y); ce.lineTo(x + 70, y); ce.stroke(); }
+      else if (tipo === 'yagi') { ce.beginPath(); ce.moveTo(x - 30, y); ce.lineTo(x + 14 * a, y); ce.stroke(); for (let i = 0; i < a; i++) { const xi = x - 30 + i * 14, L = i === 0 ? 34 : i === 1 ? 30 : 26 - i; i === 1 ? corriente(xi, y - L, xi, y + L) : (ce.beginPath(), ce.moveTo(xi, y - L), ce.lineTo(xi, y + L), ce.stroke()); } }
+      else if (tipo === 'patch') { ce.fillStyle = '#475569'; ce.fillRect(x - 10, y - 45, 6, 90); ce.fillStyle = `rgba(251,191,36,${0.4 + 0.6 * brillo})`; ce.fillRect(x - 4, y - 25, 8, 50); }
+      else if (tipo === 'parabolica') { ce.beginPath(); for (let k = -1; k <= 1; k += 0.05) { const yy = y + k * 60, xx = x - 30 + 30 * k * k; k === -1 ? ce.moveTo(xx, yy) : ce.lineTo(xx, yy); } ce.stroke(); corriente(x - 30, y, x + 15, y); ce.fillRect(x + 12, y - 5, 10, 10); }
+      else { const N = a; for (let i = 0; i < N; i++) { const yi = y + (i - (N - 1) / 2) * Math.min(14, 200 / N); const fase = Math.sin(2 * Math.PI * 1.2 * t - i * Math.PI * Math.sin((b * Math.PI) / 180)); ce.fillStyle = `rgba(251,191,36,${0.25 + 0.75 * (0.5 + 0.5 * fase)})`; ce.fillRect(x - 4, yi - 4, 8, 8); } }
+    };
+
+    const cuadro = (ahora: number) => {
+      const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora;
+      if (visible) {
+        t += dt;
+        const d = DEFS[sel.value], a = Number(p1.value), b = Number(p2.value), tipo = sel.value;
+        // escena: ondas con intensidad según el diagrama
+        const [W, H] = prep(escena, ce);
+        const cx = tipo === 'dipolo' || tipo === 'monopolo' ? W / 2 : W * 0.25, cy = tipo === 'monopolo' ? H * 0.78 : H / 2;
+        const N = 90, maxF = Math.max(1e-6, ...Array.from({ length: N }, (_, i) => d.F((2 * Math.PI * i) / N, a, b)));
+        for (let w = 0; w < 6; w++) {
+          const r = ((t * 70 + w * 45) % 270) + 20;
+          for (let i = 0; i < N; i++) {
+            const th0 = (2 * Math.PI * i) / N, th1 = (2 * Math.PI * (i + 1)) / N;
+            const g = d.F((th0 + th1) / 2, a, b) / maxF;
+            if (g < 0.02) continue;
+            ce.strokeStyle = `rgba(96,165,250,${g * g * (1 - r / 290)})`; ce.lineWidth = 3;
+            ce.beginPath(); ce.arc(cx, cy, r, -th1, -th0); ce.stroke();
+          }
+        }
+        dibujarAntena(tipo, cx, cy, a, b);
+        // diagrama polar
+        const [W2, H2] = prep(polar, cp);
+        const px = W2 / 2, py = H2 / 2, R = Math.min(W2, H2) / 2 - 24;
+        cp.strokeStyle = '#26354a'; cp.lineWidth = 1;
+        for (const dB of [0, -10, -20, -30]) { cp.beginPath(); cp.arc(px, py, R * (1 + dB / 40), 0, 7); cp.stroke(); }
+        for (let k = 0; k < 12; k++) { const an = (k * Math.PI) / 6; cp.beginPath(); cp.moveTo(px, py); cp.lineTo(px + R * Math.cos(an), py - R * Math.sin(an)); cp.stroke(); }
+        cp.fillStyle = '#94a3b8'; cp.font = '10px system-ui';
+        ['0 dB', '−10', '−20', '−30'].forEach((s, k) => cp.fillText(s, px + 3, py - R * (1 - (k * 10) / 40) + 11));
+        cp.strokeStyle = '#fbbf24'; cp.lineWidth = 2.5; cp.beginPath();
+        for (let i = 0; i <= 360; i++) {
+          const th = (i * Math.PI) / 180, g = d.F(th, a, b) / maxF, dB = Math.max(-40, 20 * Math.log10(g + 1e-9)), rr = R * (1 + dB / 40);
+          const xx = px + rr * Math.cos(th), yy = py - rr * Math.sin(th); i ? cp.lineTo(xx, yy) : cp.moveTo(xx, yy);
+        }
+        cp.stroke(); cp.fillStyle = '#e2e8f0'; cp.font = '12px system-ui'; cp.fillText('Diagrama de radiación (dB)', 8, 16);
+      }
+      requestAnimationFrame(cuadro);
+    };
+    sel.addEventListener('change', configurar);
+    p1.addEventListener('input', pintarTexto); p2.addEventListener('input', pintarTexto);
+    new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(raiz);
+    configurar(); requestAnimationFrame(cuadro);
+  }
+</script>

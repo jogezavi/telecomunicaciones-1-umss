@@ -1,0 +1,52 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const capitulos = (await getCollection('capitulos')).sort((a, b) => a.data.numero - b.data.numero);
+  return capitulos.map((c) => ({ params: { slug: c.id }, props: { cap: c, todos: capitulos } }));
+}
+
+const { cap, todos } = Astro.props;
+const { Content, headings } = await render(cap);
+const secciones = headings.filter((h) => h.depth === 2);
+const base = import.meta.env.BASE_URL;
+---
+<Base titulo={`Cap. ${cap.data.numero}: ${cap.data.titulo} · Telecomunicaciones I`}>
+  <div class="barra">
+    <div class="contenedor">
+      <a class="inicio" href={base}>Telecomunicaciones I</a>
+      <nav aria-label="Capítulos">
+        {todos.map((c) => (
+          <a href={`${base}capitulo/${c.id}/`} title={c.data.titulo}
+             aria-current={c.id === cap.id ? 'page' : undefined}>{c.data.numero}</a>
+        ))}
+      </nav>
+      <button class="boton-pres" id="boton-pres" type="button" aria-pressed="false">Modo presentación</button>
+    </div>
+  </div>
+  <main class="contenedor">
+    <h1 class="cap-titulo">{cap.data.numero}. {cap.data.titulo}</h1>
+    <p class="cap-ref">Referencias: {cap.data.referencias}</p>
+    <ul class="indice" aria-label="Secciones del capítulo">
+      {secciones.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+    </ul>
+    <article class="contenido"><Content /></article>
+    <p class="pie">UMSS · FCyT · Ingeniería Electrónica · Telecomunicaciones I · Docente: MSc. Ing. Jorge Zambrana Vilar</p>
+  </main>
+  <script>
+    const boton = document.getElementById('boton-pres')!;
+    const html = document.documentElement;
+    const pintar = () => {
+      const activo = html.classList.contains('presentacion');
+      boton.setAttribute('aria-pressed', String(activo));
+      boton.textContent = activo ? 'Salir de presentación' : 'Modo presentación';
+    };
+    boton.addEventListener('click', () => {
+      html.classList.toggle('presentacion');
+      localStorage.setItem('presentacion', html.classList.contains('presentacion') ? '1' : '0');
+      pintar();
+    });
+    pintar();
+  </script>
+</Base>

@@ -1,0 +1,22 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+
+interface Props { titulo: string }
+const { titulo } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <script is:inline>
+      // Recuerda si el docente dejó activado el modo presentación
+      if (localStorage.getItem('presentacion') === '1') document.documentElement.classList.add('presentacion');
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

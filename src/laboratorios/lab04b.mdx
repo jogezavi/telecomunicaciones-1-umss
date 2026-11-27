@@ -1,0 +1,49 @@
+export const meta = { numero: '4B', capitulo: '4-modulaciones', titulo: 'Modulación angular (FM y PM), Bessel, Carson y preénfasis', archivo: 'lab04b_fm.m' };
+
+### Objetivos
+
+1. Generar una señal FM y comparar su espectro (FFT) con las funciones de Bessel.
+2. Analizar $J_n(\beta)$: bandas laterales significativas y ancho de banda.
+3. Comparar FM y PM cuando cambia la frecuencia de la moduladora.
+4. Diseñar las redes de preénfasis y deénfasis.
+
+### Materiales
+
+- MATLAB (sin toolboxes adicionales), GNU Octave o MATLAB Online.
+- Archivo `lab04b_fm.m`.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 4 → Laboratorio MATLAB), con los mismos parámetros.
+
+### Procedimiento
+
+1. Ejecute el archivo con los valores por defecto y compare con la tabla de resultados esperados.
+2. **Parte 1.** Ponga `df = 12.025e3` (β = 2,405). ¿Qué pasa con la línea de la portadora? Compruebe que la potencia total no cambió.
+3. **Parte 2.** Pruebe β = 0,2, 1, 2,4 y 5. Compare el ancho de banda del criterio del 1 % con el de Carson.
+4. **Parte 3.** Varíe `fm3` entre 1 y 15 kHz. ¿Cuál modulación mantiene constante su ancho de banda?
+5. **Parte 4.** Cambie τ a 50 µs (norma europea) y compare el refuerzo en 15 kHz.
+
+### Resultados esperados (con los valores por defecto)
+
+| Parte | Magnitud | Valor esperado |
+|---|---|---|
+| 1 | β; Carson | 5; 60 kHz |
+| 1 | $J_0$ a $J_2$ (FFT = Bessel) | 0,1776; 0,3276; 0,0466 V |
+| 1 | Potencia (1 Ω) | 0,5 W para cualquier β |
+| 2 | $J_0$ con β = 2,4; bandas significativas; B 1 % y Carson | 0,0025; 5 pares; 150 kHz y 102 kHz |
+| 3 | FM: Δf, β — PM: β, Δf | 7500 Hz, 2,5 — 3 rad, 9000 Hz |
+| 4 | $f_1$; refuerzo en 15 kHz | 2122,1 Hz; 17,07 dB |
+
+![Parte 1: señal FM y espectro de Bessel](/laboratorios/img/lab04b_fig1.png)
+
+![Parte 2: funciones de Bessel](/laboratorios/img/lab04b_fig2.png)
+
+![Parte 3: FM contra PM](/laboratorios/img/lab04b_fig3.png)
+
+![Parte 4: preénfasis y deénfasis](/laboratorios/img/lab04b_fig4.png)
+
+### Preguntas para el informe
+
+1. Con β = 2,405 la portadora desaparece. ¿Adónde se fue su potencia?
+2. ¿Por qué la potencia de una señal FM no depende de β, mientras que la de AM sí depende de m?
+3. ¿Es Carson una estimación optimista o pesimista frente al criterio del 1 %?
+4. ¿Por qué la radiodifusión usa FM y no PM para el audio?
+5. ¿Qué pasaría si una emisora transmite con preénfasis y el receptor no tiene deénfasis?

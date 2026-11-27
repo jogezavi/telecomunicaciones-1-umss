@@ -1,0 +1,157 @@
+---
+// Laboratorio ejecutable en el navegador: cada parte tiene parámetros, gráficas,
+// «ventana de comandos» y el bloque de parámetros equivalente para el archivo .m.
+import { partes } from '../labs/registro';
+
+interface Props { ids: string[] }
+const { ids } = Astro.props;
+const lista = ids.map((id) => {
+  const p = partes[id];
+  if (!p) throw new Error(`Parte de laboratorio desconocida: ${id}`);
+  return p;
+});
+---
+<div class="lab-web">
+  {lista.map((p) => (
+    <details class="lab-parte" data-lab-parte={p.id} open>
+      <summary>{p.titulo}</summary>
+      <p class="lab-desc">{p.descripcion}</p>
+      <div class="lab-params">
+        {p.params.map((q) => (
+          q.tipo === 'texto' ? (
+            <label class="lab-param ancho">
+              <span>{q.etiqueta} <code>{q.nombre}</code></span>
+              <input type="text" value={String(q.valor)} data-param={q.nombre} data-tipo="texto" />
+            </label>
+          ) : (
+            <label class="lab-param">
+              <span>{q.etiqueta} <code>{q.nombre}</code></span>
+              <span class="lab-fila">
+                <input type="range" min={q.min} max={q.max} step={q.paso} value={q.valor} data-param={q.nombre} aria-label={q.etiqueta} />
+                <input type="number" min={q.min} max={q.max} step={q.paso} value={q.valor} data-espejo={q.nombre} aria-label={`${q.etiqueta} (valor)`} />
+                {q.unidad && <span class="lab-unidad">{q.unidad}</span>}
+              </span>
+            </label>
+          )
+        ))}
+      </div>
+      <div class="lab-acciones">
+        <button type="button" class="sim-boton" data-ejecutar>Ejecutar de nuevo</button>
+        <button type="button" class="sim-boton secundario" data-restablecer>Valores originales</button>
+      </div>
+      <div class="lab-graficas" data-graficas></div>
+      <div class="lab-salidas">
+        <div>
+          <p class="lab-rotulo">Ventana de comandos</p>
+          <pre class="lab-consola" data-consola aria-live="polite"></pre>
+        </div>
+        <div>
+          <p class="lab-rotulo">Parámetros para <code>{p.archivo}</code> <button type="button" class="lab-copiar" data-copiar>Copiar</button></p>
+          <pre class="lab-codigo" data-codigo></pre>
+        </div>
+      </div>
+    </details>
+  ))}
+</div>
+
+<style>
+  .lab-web { margin: 1rem 0 1.5rem; }
+  .lab-parte { border: 1px solid var(--borde); border-top: 4px solid var(--azul); border-radius: var(--radio); padding: 0.6rem 1rem 1rem; margin: 0 0 1rem; }
+  .lab-parte > summary { cursor: pointer; font-weight: 700; color: var(--azul); font-size: 1.05rem; }
+  .lab-desc { margin: 0.4rem 0 0.8rem; color: var(--texto-suave); font-size: 0.9rem; }
+  .lab-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0.6rem 1.2rem; }
+  .lab-param { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; }
+  .lab-param.ancho { grid-column: 1 / -1; }
+  .lab-param code, .lab-rotulo code { font-size: 0.75rem; color: var(--rojo); }
+  .lab-fila { display: flex; align-items: center; gap: 0.4rem; }
+  .lab-fila input[type=range] { flex: 1; min-width: 0; }
+  .lab-fila input[type=number] { width: 5.5rem; font: inherit; padding: 0.1rem 0.3rem; }
+  .lab-param input[type=text] { font: inherit; font-family: monospace; padding: 0.25rem 0.4rem; }
+  .lab-unidad { color: var(--texto-suave); min-width: 2rem; }
+  .lab-acciones { display: flex; gap: 0.5rem; margin: 0.8rem 0 0.3rem; flex-wrap: wrap; }
+  .lab-graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0.5rem; }
+  .lab-graficas > div { height: 340px; }
+  .lab-salidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0.8rem; margin-top: 0.6rem; }
+  .lab-rotulo { margin: 0 0 0.2rem; font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); display: flex; align-items: center; gap: 0.5rem; }
+  .lab-consola, .lab-codigo { margin: 0; padding: 0.6rem 0.8rem; border-radius: 6px; font-size: 0.78rem; line-height: 1.45;
+    white-space: pre-wrap; overflow-x: auto; min-height: 3rem; }
+  .lab-consola { background: #ffffff; border: 1px solid var(--borde); color: #1f2328; }
+  .lab-consola .err { color: #c00; }
+  .lab-codigo { background: #f6f8fa; border: 1px solid var(--borde); color: #24292f; }
+  .lab-copiar { font: inherit; font-size: 0.75rem; padding: 0.05rem 0.5rem; border: 1px solid var(--borde); border-radius: 4px; background: #fff; cursor: pointer; }
+</style>
+
+<script>
+  import Plotly from 'plotly.js-basic-dist-min';
+  import { partes } from '../labs/registro';
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-lab-parte]')) {
+    const parte = partes[raiz.dataset.labParte!];
+    const graficas = raiz.querySelector<HTMLDivElement>('[data-graficas]')!;
+    const consola = raiz.querySelector<HTMLPreElement>('[data-consola]')!;
+    const codigo = raiz.querySelector<HTMLPreElement>('[data-codigo]')!;
+    const entradas = raiz.querySelectorAll<HTMLInputElement>('[data-param]');
+    let pendiente = false;
+
+    const leer = () => {
+      const p: Record<string, any> = {};
+      entradas.forEach((e) => { p[e.dataset.param!] = e.dataset.tipo === 'texto' ? e.value : Number(e.value); });
+      return p;
+    };
+
+    const ejecutar = () => {
+      pendiente = false;
+      const p = leer();
+      codigo.textContent = parte.params
+        .map((q) => {
+          const v = String(q.aMatlab ? q.aMatlab(p[q.nombre]) : p[q.nombre]);
+          const [valor, ...nota] = v.split('%');            // aMatlab puede traer un comentario después de %
+          // Si aMatlab convierte unidades (kHz → Hz, µs → s), la unidad de la web ya no vale: no se comenta
+          const comentario = nota.length ? nota.join('%').trim() : q.unidad && !q.aMatlab ? `[${q.unidad}]` : '';
+          return `${q.nombre} = ${valor.trim()};${comentario ? `   % ${comentario}` : ''}`;
+        })
+        .join('\n');
+      let r;
+      try { r = parte.ejecutar(p); } catch (e) { r = { graficas: [], consola: [], error: 'Error al ejecutar: ' + (e as Error).message }; }
+      consola.innerHTML = '';
+      const linea = (txt: string, err = false) => { const s = document.createElement('div'); s.textContent = txt; if (err) s.className = 'err'; consola.append(s); };
+      consola.append(Object.assign(document.createElement('div'), { textContent: `>> ${parte.archivo.replace('.m', '')}` }));
+      if (r.error) linea(r.error, true);
+      r.consola.forEach((l) => linea(l));
+      // Reusar los contenedores de las gráficas
+      while (graficas.children.length > r.graficas.length) graficas.lastElementChild!.remove();
+      while (graficas.children.length < r.graficas.length) graficas.append(document.createElement('div'));
+      r.graficas.forEach((g, i) => Plotly.react(graficas.children[i] as HTMLElement, g.datos, g.diseno, { displayModeBar: false, responsive: true }));
+    };
+    const programar = () => { if (!pendiente) { pendiente = true; requestAnimationFrame(ejecutar); } };
+
+    entradas.forEach((e) => {
+      const espejo = raiz.querySelector<HTMLInputElement>(`[data-espejo="${e.dataset.param}"]`);
+      e.addEventListener('input', () => { if (espejo) espejo.value = e.value; programar(); });
+      espejo?.addEventListener('change', () => {
+        const q = parte.params.find((x) => x.nombre === e.dataset.param)!;
+        let v = Number(espejo.value);
+        if (!Number.isFinite(v)) v = Number(q.valor);
+        v = Math.min(q.max!, Math.max(q.min!, v));            // limitar al rango permitido
+        espejo.value = String(v); e.value = String(v); programar();
+      });
+    });
+    raiz.querySelector('[data-ejecutar]')!.addEventListener('click', ejecutar);
+    raiz.querySelector('[data-restablecer]')!.addEventListener('click', () => {
+      parte.params.forEach((q) => {
+        const e = raiz.querySelector<HTMLInputElement>(`[data-param="${q.nombre}"]`)!;
+        e.value = String(q.valor);
+        const espejo = raiz.querySelector<HTMLInputElement>(`[data-espejo="${q.nombre}"]`);
+        if (espejo) espejo.value = String(q.valor);
+      });
+      ejecutar();
+    });
+    raiz.querySelector('[data-copiar]')!.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget as HTMLButtonElement;
+      try { await navigator.clipboard.writeText(codigo.textContent || ''); b.textContent = 'Copiado'; }
+      catch { b.textContent = 'No se pudo copiar'; }
+      setTimeout(() => (b.textContent = 'Copiar'), 1500);
+    });
+    ejecutar();
+  }
+</script>

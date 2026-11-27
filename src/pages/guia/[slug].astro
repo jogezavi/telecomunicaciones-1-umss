@@ -1,0 +1,65 @@
+---
+// Guía de laboratorio imprimible (base del PDF): portada institucional + contenido + código.
+// Dirección: /guia/<archivo de la guía sin .mdx>/   (ej.: /guia/lab01/, /guia/lab01b/)
+import { Code } from 'astro:components';
+import Base from '../../layouts/Base.astro';
+
+const idDe = (ruta: string) => ruta.split('/').pop()!.replace('.mdx', '');
+
+export function getStaticPaths() {
+  const ls = import.meta.glob('../../laboratorios/*.mdx', { eager: true }) as Record<string, any>;
+  return Object.keys(ls).map((r) => ({ params: { slug: r.split('/').pop()!.replace('.mdx', '') } }));
+}
+
+const labs = import.meta.glob('../../laboratorios/*.mdx', { eager: true }) as Record<string, any>;
+const codigos = import.meta.glob('../../laboratorios/*.m', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const [, lab] = Object.entries(labs).find(([r]) => idDe(r) === Astro.params.slug)!;
+const { meta, default: Contenido } = lab;
+const codigo = Object.entries(codigos).find(([r]) => r.endsWith('/' + meta.archivo))![1];
+---
+<Base titulo={`Guía de Laboratorio ${meta.numero} · Telecomunicaciones I`}>
+  <section class="portada">
+    <p class="g-inst">UNIVERSIDAD MAYOR DE SAN SIMÓN</p>
+    <p>Facultad de Ciencias y Tecnología</p>
+    <p>Carrera de Ingeniería Electrónica</p>
+    <div class="g-franja"></div>
+    <p class="g-asig">Telecomunicaciones I</p>
+    <h1>Guía de Laboratorio N.º {meta.numero}</h1>
+    <p class="g-titulo">{meta.titulo}</p>
+    <div class="g-datos">
+      <p><strong>Docente:</strong> MSc. Ing. Jorge Zambrana Vilar</p>
+      <p><strong>Estudiante:</strong> ______________________________</p>
+      <p><strong>Fecha:</strong> ____ / ____ / ________</p>
+    </div>
+    <p class="g-pie">Cochabamba – Bolivia</p>
+  </section>
+  <main class="guia contenido">
+    <Contenido />
+    <h3>Código: <code>{meta.archivo}</code></h3>
+    <Code code={codigo} lang="matlab" theme="github-light" wrap />
+  </main>
+</Base>
+
+<style>
+  .portada { min-height: 95vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; border: 3px double var(--azul); padding: 2rem; margin: 1rem; }
+  .portada p { margin: 0.2rem 0; }
+  .g-inst { font-size: 1.4rem; font-weight: 700; color: var(--azul); }
+  .g-franja { width: 60%; height: 5px; background: var(--rojo); margin: 1.5rem 0; }
+  .g-asig { font-size: 1.2rem; color: var(--azul); font-weight: 600; }
+  .portada h1 { color: var(--azul); font-size: 2rem; margin: 1rem 0 0.3rem; }
+  .g-titulo { font-size: 1.3rem; }
+  .g-datos { margin-top: 3rem; text-align: left; line-height: 2.2; }
+  .g-pie { margin-top: 3rem !important; color: var(--texto-suave); }
+  .guia { max-width: 800px; margin: 0 auto; padding: 1rem; font-size: 0.85rem; }
+  .guia :global(img) { max-width: 100%; display: block; margin: 0.8rem auto; }
+  .guia :global(table) { border-collapse: collapse; }
+  .guia :global(td), .guia :global(th) { border: 1px solid var(--borde); padding: 0.2rem 0.6rem; }
+  .guia :global(pre) { font-size: 0.7rem; padding: 0.8rem; border: 1px solid var(--borde); }
+  @media print {
+    .portada { break-after: page; min-height: 92vh; margin: 0; }
+    .guia :global(img), .guia :global(table) { break-inside: avoid; }
+    .guia :global(h3) { break-after: avoid; }
+  }
+  @page { size: A4; margin: 1.6cm; }
+</style>

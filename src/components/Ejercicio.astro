@@ -1,0 +1,18 @@
+---
+// Tarjeta de ejercicio resuelto: enunciado visible, solución detrás del botón y,
+// si tiene «calc», un recuadro para resolverlo con otros datos.
+import CalcEjercicio from './CalcEjercicio.astro';
+
+interface Props { titulo: string; basado?: string; calc?: string }
+const { titulo, basado, calc } = Astro.props;
+---
+<div class="ejercicio">
+  <h3>{titulo}</h3>
+  <slot name="enunciado" />
+  {basado && <p class="basado">Basado en: {basado}</p>}
+  <details>
+    <summary>Ver solución</summary>
+    <div class="solucion"><slot name="solucion" /></div>
+  </details>
+  {calc && <CalcEjercicio id={calc} />}
+</div>

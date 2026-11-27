@@ -1,0 +1,350 @@
+---
+numero: 3
+titulo: "Ruido"
+resumen: "Tipos de ruido, ruido térmico, relación señal a ruido, figura y temperatura de ruido, fórmula de Friis y sensibilidad."
+referencias: "Tomasi cap. 1 · Blake caps. 1–2 (por confirmar)"
+---
+
+import Ejercicio from '../../components/Ejercicio.astro';
+import LabInteractivo from '../../components/LabInteractivo.astro';
+import Instrumentos from '../../components/Instrumentos.astro';
+import Autoevaluacion from '../../components/Autoevaluacion.astro';
+import Lab03 from '../../laboratorios/lab03.mdx';
+
+## Objetivos
+
+Al terminar este capítulo, el estudiante será capaz de:
+
+1. Clasificar las fuentes de ruido externo e interno y explicar su origen físico.
+2. Calcular la potencia y el voltaje de ruido térmico de una resistencia.
+3. Calcular la relación señal a ruido y su dependencia del ancho de banda.
+4. Calcular e interpretar el factor de ruido, la figura de ruido y la temperatura equivalente de ruido.
+5. Aplicar la fórmula de Friis a una cadena de recepción y justificar la ubicación del LNA.
+6. Calcular la sensibilidad de un receptor.
+
+## Teoría
+
+### 3.1 ¿Qué es el ruido? Fuentes externas e internas
+
+**Ruido** es toda señal eléctrica no deseada que se suma a la información. Es el segundo gran límite de las comunicaciones, junto con el ancho de banda (capítulo 2, Shannon).
+
+| Origen | Tipo | Características |
+|---|---|---|
+| **Externo** (llega por la antena) | Atmosférico (rayos, estática) | Fuerte por debajo de ~30 MHz |
+| | Galáctico o cósmico (estrellas, radiación de fondo) | Importante de ~20 MHz a ~1,5 GHz |
+| | Solar | Varía con el ciclo de 11 años del Sol |
+| | Industrial o artificial (motores, encendidos, fuentes conmutadas, líneas de alta tensión) | El dominante en zonas urbanas hasta cientos de MHz |
+| **Interno** (generado por el equipo) | Térmico (Johnson-Nyquist) | Movimiento aleatorio de los electrones; blanco |
+| | De disparo (*shot*) | Llegada discreta de los portadores en uniones PN; blanco |
+| | De tiempo de tránsito | En transistores a frecuencias muy altas |
+| | De exceso o $1/f$ (*flicker*) | Domina a bajas frecuencias (< 1 kHz) |
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Conocer el origen del ruido indica cómo combatirlo: el externo se reduce con antenas directivas, blindaje y filtros; el interno, con componentes de bajo ruido, enfriamiento y un buen diseño de la primera etapa del receptor. En una ciudad, el ruido industrial puede ser más grande que el térmico: por eso la radio AM se oye peor dentro de un edificio lleno de equipos.
+
+</div>
+
+### 3.2 Ruido térmico
+
+Toda resistencia a una temperatura $T > 0$ K genera ruido por la agitación térmica de sus electrones. La **potencia disponible** (la que entrega a una carga acoplada) es:
+
+$$
+P_n = kTB \qquad k = 1{,}380649\times10^{-23}\ \text{J/K}
+$$
+
+y el **voltaje de ruido en circuito abierto** (valor eficaz) es:
+
+$$
+V_n = \sqrt{4kTBR}
+$$
+
+**Ruido blanco:** la densidad $N_0 = kT$ [W/Hz] es la misma en todas las frecuencias. A la temperatura de referencia $T_0 = 290$ K:
+
+$$
+N_0 = kT_0 = 4{,}00\times10^{-21}\ \text{W/Hz} = -174\ \text{dBm/Hz}
+$$
+
+Este número, **−174 dBm/Hz**, se usa en todos los cálculos de receptores.
+
+<LabInteractivo ids={['3-termico']} />
+
+**Ruido de disparo:** en una unión PN con corriente continua $I_{DC}$: $\ I_n = \sqrt{2qI_{DC}B}$, con $q = 1{,}602\times10^{-19}$ C.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** El ruido térmico pone el **piso** a cualquier receptor: ninguna antena ni amplificador puede bajar de −174 dBm/Hz a temperatura ambiente. Por eso los receptores de radioastronomía y algunos de satélite se **enfrían** (con nitrógeno o helio líquido): a 77 K el ruido baja 5,8 dB.
+
+</div>
+
+### 3.3 Relación señal a ruido (S/N)
+
+$$
+\frac{S}{N} = \frac{P_s}{P_n} \qquad\qquad \frac{S}{N}\Big|_{dB} = 10\log_{10}\frac{P_s}{P_n} = S_{dBm} - N_{dBm}
+$$
+
+Como el ruido es blanco, **el ruido que afecta a la señal es sólo el que pasa por el filtro del receptor**:
+
+$$
+N = N_0 + 10\log_{10}B \quad [\text{dBm}]
+$$
+
+Achicar el ancho de banda 10 veces reduce el ruido 10 dB. El ancho de banda **óptimo** es el mínimo que deja pasar la señal completa.
+
+<LabInteractivo ids={['3-filtro']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** La S/N decide la calidad: audio limpio en AM requiere unos 30 dB; una TV analógica, unos 40 dB; un enlace digital necesita una S/N mínima según su modulación (QPSK ≈ 10 dB, 64-QAM ≈ 22 dB) y, por Shannon, la S/N fija la máxima velocidad. Por eso cada servicio usa el filtro más angosto que su señal permite.
+
+</div>
+
+### 3.4 Factor de ruido y figura de ruido
+
+Ningún amplificador real es silencioso: amplifica la señal y el ruido que recibe, **y agrega el suyo**. Se mide con el **factor de ruido**:
+
+$$
+F = \frac{(S/N)_{entrada}}{(S/N)_{salida}} \geq 1 \qquad\qquad NF = 10\log_{10}F \quad [\text{dB}]
+$$
+
+En dB: $(S/N)_{sal} = (S/N)_{ent} - NF$. Un amplificador ideal tendría $F = 1$ ($NF = 0$ dB). Valores típicos: LNA de calidad 0,5 – 2 dB; mezclador 6 – 12 dB; receptor completo 5 – 10 dB.
+
+### 3.5 Temperatura equivalente de ruido
+
+Otra forma de expresar el ruido propio: la temperatura $T_e$ que tendría que tener una resistencia en la entrada de un amplificador **ideal** para producir el mismo ruido.
+
+$$
+T_e = T_0(F - 1) \qquad\Longleftrightarrow\qquad F = 1 + \frac{T_e}{T_0}
+$$
+
+Se prefiere para dispositivos muy silenciosos: un LNA de 35 K ($NF = 0{,}5$ dB) se describe mejor en kelvin.
+
+<LabInteractivo ids={['3-amplificador']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** La NF y la $T_e$ aparecen en la hoja de datos de todo amplificador, receptor y LNB de antena satelital. Para comparar dos receptores, a igual ancho de banda, el de menor NF capta señales más débiles. En satélites se suma la temperatura de la antena: $T_{sys} = T_a + T_e$.
+
+</div>
+
+### 3.6 Ruido en etapas en cascada: fórmula de Friis
+
+Un receptor tiene varias etapas (LNA, mezclador, amplificadores de FI). El factor de ruido total es:
+
+$$
+F_T = F_1 + \frac{F_2 - 1}{G_1} + \frac{F_3 - 1}{G_1G_2} + \cdots \qquad\qquad T_{e,T} = T_1 + \frac{T_2}{G_1} + \frac{T_3}{G_1G_2} + \cdots
+$$
+
+(todo en valores lineales, no en dB). Las consecuencias son clave para el diseño:
+
+1. **La primera etapa domina.** Su ruido entra completo; el de las siguientes se divide entre la ganancia acumulada.
+2. Por eso se pone un **LNA** (amplificador de bajo ruido, NF baja y ganancia alta) **lo más cerca posible de la antena**.
+3. Una **pérdida antes del LNA** (cable, filtro, conector) es un desastre: una pérdida de $L$ dB tiene $NF = L$ dB y ganancia $1/L$, así que suma su pérdida directamente a la NF del sistema.
+
+<LabInteractivo ids={['3-friis']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Es la razón por la que una antena satelital lleva el **LNB** pegado en el foco de la parábola (y no al lado del televisor), y por la que en las torres celulares se instala un amplificador montado en la torre (TMA) antes del cable largo que baja al equipo.
+
+</div>
+
+### 3.7 Sensibilidad de un receptor
+
+La **sensibilidad** es la señal más débil que el receptor puede demodular con la calidad requerida:
+
+$$
+S_{min}\ [\text{dBm}] = -174 + 10\log_{10}B + NF + \left(\frac{S}{N}\right)_{min}
+$$
+
+Cada término tiene un significado: el piso de ruido térmico, el ancho de banda del filtro, el ruido propio del receptor y lo que exige la modulación.
+
+<LabInteractivo ids={['3-sensibilidad']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** La sensibilidad entra directamente en el **presupuesto de enlace**: define la distancia máxima a la que se puede recibir una emisora, un celular o un satélite. Ganar 3 dB de sensibilidad equivale a duplicar la potencia del transmisor, que es mucho más caro.
+
+</div>
+
+## Ejercicios resueltos
+
+### Ruido térmico y de disparo
+
+<Ejercicio calc="3.1" titulo="Ejercicio 3.1 — Potencia y voltaje de ruido térmico" basado="Tomasi cap. 1 · Blake (por confirmar)">
+  <p slot="enunciado">Una resistencia de 50 Ω a 290 K se observa con un ancho de banda de 10 kHz. Halle la potencia de ruido disponible (en W y dBm) y el voltaje de ruido en circuito abierto.</p>
+  <div slot="solucion">
+
+**1.** $P_n = kTB = (1{,}381\times10^{-23})(290)(10^4) = 4{,}004\times10^{-17}\ \text{W}$
+
+**2.** $P_n = 10\log_{10}\dfrac{4{,}004\times10^{-17}}{10^{-3}} = -133{,}98\ \text{dBm}$ $\ \ (= -174 + 40)$
+
+**3.** $V_n = \sqrt{4kTBR} = \sqrt{4(1{,}381\times10^{-23})(290)(10^4)(50)} = 89{,}49\ \text{nV}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="3.2" titulo="Ejercicio 3.2 — Ruido de una resistencia de entrada" basado="Tomasi cap. 1 · Blake (por confirmar)">
+  <p slot="enunciado">Un amplificador de audio (20 kHz) tiene en su entrada una resistencia de 1 MΩ a 300 K. ¿Qué voltaje de ruido genera?</p>
+  <div slot="solucion">
+
+$V_n = \sqrt{4(1{,}381\times10^{-23})(300)(2\times10^4)(10^6)} = 18{,}20\ \mu\text{V}$
+
+Es un valor apreciable para señales de micrófono (de algunos mV): por eso las entradas de bajo nivel usan resistencias pequeñas.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="3.3" titulo="Ejercicio 3.3 — Ruido de disparo de un diodo" basado="Tomasi cap. 1 · Blake (por confirmar)">
+  <p slot="enunciado">Por un diodo circula una corriente continua de 1 mA. Halle la corriente de ruido de disparo en un ancho de banda de 1 MHz.</p>
+  <div slot="solucion">
+
+$I_n = \sqrt{2qI_{DC}B} = \sqrt{2(1{,}602\times10^{-19})(10^{-3})(10^6)} = 1{,}790\times10^{-8}\ \text{A} = 17{,}9\ \text{nA}$
+
+  </div>
+</Ejercicio>
+
+### Relación señal a ruido
+
+<Ejercicio calc="3.4" titulo="Ejercicio 3.4 — S/N a la entrada de un receptor FM" basado="Tomasi cap. 1 · Blake (por confirmar)">
+  <p slot="enunciado">A la entrada de un receptor FM (ancho de banda 200 kHz, temperatura de ruido 290 K) llega una señal de −100 dBm. Halle la potencia de ruido y la S/N.</p>
+  <div slot="solucion">
+
+**1.** $N = -173{,}98 + 10\log_{10}(2\times10^5) = -173{,}98 + 53{,}01 = -120{,}96\ \text{dBm}$
+
+**2.** $S/N = -100 - (-120{,}96) = 20{,}96\ \text{dB}$ (≈ 125 veces)
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="3.5" titulo="Ejercicio 3.5 — Efecto del ancho de banda" basado="Tomasi cap. 1 · Blake (por confirmar)">
+  <p slot="enunciado">Si en el receptor anterior el filtro se reduce de 200 kHz a 10 kHz (por ejemplo, para recibir una señal AM), ¿cuánto cambia el ruido?</p>
+  <div slot="solucion">
+
+$\Delta N = 10\log_{10}\dfrac{10}{200} = -13{,}01\ \text{dB}$
+
+El ruido baja 13 dB y, si la señal cabe en 10 kHz, la S/N mejora 13 dB.
+
+  </div>
+</Ejercicio>
+
+### Factor y temperatura de ruido
+
+<Ejercicio calc="3.6" titulo="Ejercicio 3.6 — Figura de ruido medida" basado="Tomasi cap. 1 · Blake (por confirmar)">
+  <p slot="enunciado">Un amplificador recibe una señal con S/N = 40 dB y la entrega con S/N = 36,5 dB. Halle NF, F y la temperatura equivalente de ruido.</p>
+  <div slot="solucion">
+
+**1.** $NF = 40 - 36{,}5 = 3{,}5\ \text{dB}$
+
+**2.** $F = 10^{0{,}35} = 2{,}2387$
+
+**3.** $T_e = 290(2{,}2387 - 1) = 359{,}2\ \text{K}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="3.7" titulo="Ejercicio 3.7 — De temperatura a figura de ruido" basado="Blake, ruido (por confirmar)">
+  <p slot="enunciado">Un LNA para satélite especifica $T_e$ = 50 K. ¿Cuál es su figura de ruido?</p>
+  <div slot="solucion">
+
+$F = 1 + \dfrac{50}{290} = 1{,}1724$ $\Rightarrow$ $NF = 10\log_{10}1{,}1724 = 0{,}691\ \text{dB}$
+
+  </div>
+</Ejercicio>
+
+### Etapas en cascada y sensibilidad
+
+<Ejercicio calc="3.8" titulo="Ejercicio 3.8 — Fórmula de Friis: ¿dónde va el LNA?" basado="Tomasi y Blake, receptores (por confirmar)">
+  <p slot="enunciado">Un receptor tiene tres etapas: LNA (G = 20 dB, NF = 1 dB), mezclador pasivo (G = −6 dB, NF = 7 dB) y amplificador de FI (G = 30 dB, NF = 10 dB). Halle la NF total. ¿Qué pasaría si el mezclador estuviera antes del LNA?</p>
+  <div slot="solucion">
+
+**1. Lineal:** $G_1 = 100$, $G_2 = 0{,}2512$; $\ F_1 = 1{,}2589$, $F_2 = 5{,}0119$, $F_3 = 10$
+
+**2. Friis:**
+$F = 1{,}2589 + \dfrac{5{,}0119 - 1}{100} + \dfrac{10 - 1}{100 \times 0{,}2512} = 1{,}2589 + 0{,}0401 + 0{,}3583 = 1{,}6573$
+
+**3.** $NF = 2{,}194\ \text{dB}$ $\ (T_e = 190{,}6\ \text{K})$
+
+**4. Mezclador primero:** $F = 5{,}0119 + \dfrac{0{,}2589}{0{,}2512} + \dfrac{9}{25{,}12} = 6{,}401$ → $NF = 8{,}06\ \text{dB}$: casi 6 dB peor. La primera etapa manda.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="3.9" titulo="Ejercicio 3.9 — Temperatura de ruido de un sistema satelital" basado="Blake, comunicaciones por satélite (por confirmar)">
+  <p slot="enunciado">Un receptor satelital tiene un LNA ($T_e$ = 35 K, G = 30 dB), un convertidor ($T_e$ = 600 K, G = 20 dB) y un receptor ($T_e$ = 1500 K). La antena tiene una temperatura de 50 K. Halle la temperatura equivalente del receptor y la del sistema.</p>
+  <div slot="solucion">
+
+**1.** $T_e = 35 + \dfrac{600}{1000} + \dfrac{1500}{1000 \times 100} = 35 + 0{,}6 + 0{,}015 = 35{,}615\ \text{K}$
+
+**2.** $T_{sys} = T_a + T_e = 50 + 35{,}615 = 85{,}615\ \text{K}$
+
+**3.** NF del receptor: $10\log_{10}(1 + 35{,}615/290) = 0{,}503\ \text{dB}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="3.10" titulo="Ejercicio 3.10 — Sensibilidad de un receptor FM" basado="Tomasi, receptores (por confirmar)">
+  <p slot="enunciado">Un receptor FM tiene un ancho de banda de 200 kHz, NF = 8 dB, y necesita S/N = 12 dB para una recepción aceptable. Halle su sensibilidad en dBm y en µV sobre 50 Ω.</p>
+  <div slot="solucion">
+
+**1.** $S_{min} = -173{,}98 + 53{,}01 + 8 + 12 = -100{,}96\ \text{dBm}$
+
+**2.** $P = 8{,}0\times10^{-14}$ W; $\ V = \sqrt{PR} = \sqrt{8{,}0\times10^{-14}\times 50} = 2{,}0\ \mu\text{V}$
+
+  </div>
+</Ejercicio>
+
+## Simulador
+
+Vea el ruido en los dos instrumentos: elija el caso **«4. Dos emisoras + interferencia débil + ruido»**. En el osciloscopio el ruido «ensucia» toda la señal; en el analizador aparece como un **piso** parejo (ruido blanco) y su nivel depende del RBW, el ancho de banda de resolución, exactamente como $N = N_0 + 10\log_{10}B$.
+
+<Instrumentos />
+
+Cada sección de la teoría tiene su propia simulación: ruido térmico (3.2), filtro y S/N (3.3), amplificador (3.5), Friis (3.6) y sensibilidad (3.7).
+
+## Laboratorio MATLAB
+
+<div class="aplicacion">
+
+**Sin instalar nada.** Ejecute el laboratorio aquí mismo: cambie los parámetros y las gráficas y la «ventana de comandos» se actualizan con los mismos cálculos del archivo `.m`. Las partes 1 y 2 usan ruido aleatorio, como en MATLAB: los valores «medidos» cambian en cada ejecución.
+
+</div>
+
+#### Laboratorio 3: Ruido térmico, S/N, factor de ruido, Friis y sensibilidad
+
+<LabInteractivo ids={['3-termico', '3-filtro', '3-amplificador', '3-friis', '3-sensibilidad']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab03_ruido.m" download>Descargar lab03_ruido.m</a>
+  <a class="lab-boton" href="/guias/guia-lab03.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab03/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 3</summary>
+
+<Lab03 />
+
+</details>
+
+## Ejercicios propuestos
+
+1. Halle la potencia de ruido térmico a 290 K en un ancho de banda de 1 MHz. **Respuesta:** −113,98 dBm.
+2. Halle el voltaje de ruido de una resistencia de 10 kΩ a 300 K en 10 kHz. **Respuesta:** 1,287 µV.
+3. Un amplificador tiene NF = 6 dB. Halle su temperatura equivalente de ruido. **Respuesta:** 864,5 K.
+4. Dos etapas: la primera con G = 10 dB y NF = 3 dB, la segunda con NF = 10 dB. Halle la NF total. **Respuesta:** 4,62 dB.
+5. Una señal con S/N = 30 dB pasa por un amplificador con NF = 4 dB. Halle la S/N de salida. **Respuesta:** 26 dB.
+6. Halle la sensibilidad de un receptor con B = 10 kHz, NF = 5 dB y S/N mínima de 10 dB. **Respuesta:** −118,98 dBm.
+
+## Autoevaluación
+
+<Autoevaluacion preguntas={[
+  { texto: 'A 290 K, la densidad de ruido térmico es aproximadamente:', opciones: ['−144 dBm/Hz', '−174 dBm/Hz', '−204 dBm/Hz', '0 dBm/Hz'], correcta: 1, explicacion: 'kT₀ = 4×10⁻²¹ W/Hz = −174 dBm/Hz.' },
+  { texto: 'Si el ancho de banda del receptor se duplica, la potencia de ruido térmico:', opciones: ['No cambia', 'Sube 3 dB', 'Sube 6 dB', 'Baja 3 dB'], correcta: 1, explicacion: 'N = kTB: duplicar B duplica N, es decir +3 dB.' },
+  { texto: 'Un amplificador tiene NF = 3 dB. Si a la entrada la S/N es 25 dB, a la salida será:', opciones: ['28 dB', '25 dB', '22 dB', 'Depende de la ganancia'], correcta: 2, explicacion: '(S/N)sal = (S/N)ent − NF; la ganancia no cambia la S/N.' },
+  { texto: 'Un amplificador ideal (sin ruido propio) tiene:', opciones: ['F = 0', 'F = 1 (NF = 0 dB)', 'NF = 3 dB', 'Te = 290 K'], correcta: 1, explicacion: 'F = 1 significa que la S/N no se degrada.' },
+  { texto: 'Según Friis, la etapa que más influye en la figura de ruido total es:', opciones: ['La última', 'La de mayor ganancia', 'La primera', 'Todas por igual'], correcta: 2, explicacion: 'El ruido de las siguientes etapas se divide entre la ganancia acumulada.' },
+  { texto: 'Un cable con 3 dB de pérdida colocado antes del LNA:', opciones: ['No afecta al ruido', 'Empeora la NF del sistema en unos 3 dB', 'Mejora la NF', 'Sólo reduce la ganancia'], correcta: 1, explicacion: 'Una pérdida pasiva tiene NF igual a su pérdida y, al estar primero, se suma casi completa.' },
+  { texto: 'Una temperatura equivalente de ruido de 290 K corresponde a:', opciones: ['NF = 0 dB', 'NF = 1 dB', 'NF = 3,01 dB', 'NF = 10 dB'], correcta: 2, explicacion: 'F = 1 + 290/290 = 2 → 3,01 dB.' },
+  { texto: 'Para mejorar 10 dB la sensibilidad de un receptor, una opción es:', opciones: ['Aumentar 10 veces el ancho de banda', 'Reducir 10 veces el ancho de banda (si la señal cabe)', 'Aumentar la ganancia de FI', 'Subir la NF'], correcta: 1, explicacion: 'S_min = −174 + 10log B + NF + S/N: B diez veces menor → 10 dB mejor.' },
+]} />

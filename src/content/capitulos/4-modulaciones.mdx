@@ -1,0 +1,558 @@
+---
+numero: 4
+titulo: "Modulaciones analógicas"
+resumen: "AM, DSB-SC, SSB, VSB, FM y PM; receptor superheterodino, funciones de Bessel y regla de Carson."
+referencias: "Tomasi caps. 4–8 · Blake caps. 3–6 (por confirmar)"
+---
+
+import Ejercicio from '../../components/Ejercicio.astro';
+import LabInteractivo from '../../components/LabInteractivo.astro';
+import Instrumentos from '../../components/Instrumentos.astro';
+import Autoevaluacion from '../../components/Autoevaluacion.astro';
+import CircuitoAnimado from '../../components/CircuitoAnimado.astro';
+import AplicacionesModernas from '../../components/AplicacionesModernas.astro';
+import Lab04a from '../../laboratorios/lab04a.mdx';
+import Lab04b from '../../laboratorios/lab04b.mdx';
+
+## Objetivos
+
+Al terminar este capítulo, el estudiante será capaz de:
+
+1. Justificar la necesidad de modular y describir el principio de la multiplexación por división de frecuencia.
+2. Analizar una señal AM: índice de modulación, espectro, ancho de banda, potencias y eficiencia.
+3. Diseñar un detector de envolvente y reconocer la sobremodulación.
+4. Comparar AM, DSB-SC, SSB y VSB en potencia, ancho de banda y complejidad.
+5. Explicar el receptor superheterodino y calcular la frecuencia imagen y su rechazo.
+6. Analizar señales FM y PM: desviación, índice de modulación, funciones de Bessel y regla de Carson.
+7. Explicar el preénfasis, el deénfasis y las ventajas de la FM frente al ruido.
+
+## Teoría
+
+### 4.1 ¿Por qué modular?
+
+**Modular** es variar un parámetro (amplitud, frecuencia o fase) de una **portadora** de alta frecuencia $v_c(t) = V_c\cos(2\pi f_c t)$ al ritmo de la señal de información (**moduladora** $v_m(t)$). Se modula por tres razones:
+
+1. **Tamaño de la antena.** Una antena eficiente mide del orden de $\lambda/4$. Para audio de 1 kHz serían 75 km; con una portadora de 1 MHz, 75 m; de 100 MHz, 75 cm.
+2. **Multiplexación por división de frecuencia (FDM).** Cada emisora usa una portadora distinta, así muchas comparten el mismo medio sin interferirse.
+3. **Adaptarse al canal.** Se elige la banda con la propagación, el ruido y el ancho de banda adecuados.
+
+Matemáticamente, modular es aplicar la propiedad de **desplazamiento en frecuencia** (capítulo 1, sección 1.7): multiplicar por $\cos(2\pi f_c t)$ traslada el espectro del mensaje alrededor de $f_c$.
+
+### 4.2 Modulación de amplitud (AM de doble banda lateral con portadora completa)
+
+$$
+s(t) = V_c\left[1 + m\cos(2\pi f_m t)\right]\cos(2\pi f_c t), \qquad m = \frac{V_m}{V_c} = \frac{V_{\max} - V_{\min}}{V_{\max} + V_{\min}}
+$$
+
+Aplicando $\cos A\cos B$:
+
+$$
+s(t) = \underbrace{V_c\cos 2\pi f_c t}_{\text{portadora}} + \underbrace{\tfrac{mV_c}{2}\cos 2\pi(f_c - f_m)t}_{\text{banda lateral inferior}} + \underbrace{\tfrac{mV_c}{2}\cos 2\pi(f_c + f_m)t}_{\text{banda lateral superior}}
+$$
+
+| Magnitud | Expresión |
+|---|---|
+| Ancho de banda | $B = 2f_m$ |
+| Potencia de la portadora | $P_c = \dfrac{V_c^2}{2R}$ |
+| Potencia de cada banda lateral | $P_{BL} = \dfrac{m^2P_c}{4}$ |
+| Potencia total | $P_t = P_c\left(1 + \dfrac{m^2}{2}\right)$ |
+| Eficiencia (potencia útil) | $\eta = \dfrac{m^2}{2 + m^2}$ (máximo 33,3 % con $m = 1$) |
+| Corriente de antena | $I_t = I_c\sqrt{1 + m^2/2}$ |
+| Varios tonos | $m_t = \sqrt{m_1^2 + m_2^2 + \cdots}$ |
+
+Con $m > 1$ hay **sobremodulación**: la envolvente se corta, aparece distorsión y se generan bandas laterales fuera del canal.
+
+<LabInteractivo ids={['4a-am']} />
+
+**¿Cómo se construye?** Así funciona por dentro un transmisor AM. Siga el recorrido de la corriente y las formas de onda en cada punto:
+
+<CircuitoAnimado id="am-tx" />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** La AM es la modulación de la **radiodifusión en onda media** (535 – 1705 kHz) y onda corta, de la **radio aeronáutica** (118 – 137 MHz, donde se sigue usando porque varias estaciones que transmiten a la vez se oyen juntas en lugar de bloquearse) y de la señal de video de la TV analógica. Su gran ventaja es el receptor simple; su desventaja, que dos tercios o más de la potencia se gastan en la portadora, que no lleva información.
+
+</div>
+
+### 4.3 Moduladores y detectores de AM
+
+**Moduladores:** de bajo nivel (la modulación se hace en una etapa de poca potencia y luego se amplifica linealmente) o de alto nivel (se modula la etapa final, por ejemplo variando la tensión de colector del amplificador clase C; es más eficiente).
+
+**Detector de envolvente:** un diodo carga un capacitor hasta el pico de cada ciclo de portadora y una resistencia lo descarga lentamente. La constante $RC$ debe cumplir:
+
+$$
+\frac{1}{f_c} \ll RC \leq \frac{\sqrt{1 - m^2}}{2\pi f_m m}
+$$
+
+- $RC$ **muy pequeño**: el capacitor se descarga entre picos → **rizado** a la frecuencia de la portadora.
+- $RC$ **muy grande**: la salida no alcanza a bajar cuando baja la envolvente → **recorte diagonal**.
+
+<LabInteractivo ids={['4a-detector']} />
+
+<CircuitoAnimado id="detector" />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** El detector de envolvente es tan simple (un diodo, un resistor y un capacitor) que permitió radios de galena sin pilas. Sigue presente en receptores AM, en detectores de potencia de RF y en los lectores de tarjetas RFID pasivas.
+
+</div>
+
+### 4.4 Modulaciones de banda lateral: DSB-SC, SSB y VSB
+
+| Tipo | Señal | Ancho de banda | Potencia (respecto a AM con $m = 0{,}8$) | Demodulación |
+|---|---|---|---|---|
+| AM (DSBFC) | portadora + 2 bandas | $2f_m$ | 100 % | Envolvente (simple) |
+| **DSB-SC** (portadora suprimida) | $V_m\cos\omega_m t\cdot\cos\omega_c t$ | $2f_m$ | 24 % | Coherente |
+| **SSB** (banda lateral única) | una sola banda | $f_m$ | 12 % | Coherente |
+| **VSB** (banda lateral vestigial) | una banda + un vestigio de la otra | $f_m$ + vestigio | — | Envolvente o coherente |
+
+**Generación de SSB:** por **filtrado** (se genera DSB-SC y un filtro muy selectivo elimina una banda) o por el **método de fase**:
+
+$$
+s_{SSB}(t) = \frac{V}{2}\left[m(t)\cos\omega_c t \mp \hat m(t)\sin\omega_c t\right]
+$$
+
+donde $\hat m(t)$ es el mensaje desfasado 90° (transformada de Hilbert); el signo − da la banda superior.
+
+**Demodulación coherente (síncrona):** se multiplica por una copia exacta de la portadora y se filtra. Si la copia tiene un error de frecuencia o de fase, la voz suena distorsionada («efecto pato Donald» en SSB).
+
+<LabInteractivo ids={['4a-bandalateral']} />
+
+<CircuitoAnimado id="balanceado" />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** La **SSB** domina la radio de HF de larga distancia (radioaficionados, marítima, militar, enlaces a zonas rurales) porque concentra toda la potencia en la información y usa la mitad del ancho de banda. La **DSB-SC** aparece en la subportadora estéreo de la FM y en los sistemas de modulación en cuadratura (QAM). La **VSB** se usó en la TV analógica y en la TV digital ATSC.
+
+</div>
+
+### 4.5 El receptor superheterodino
+
+Bloques: **antena → amplificador de RF (con filtro sintonizado) → mezclador ← oscilador local → amplificador de FI → detector → audio**.
+
+- El mezclador convierte cualquier emisora a una **frecuencia intermedia fija** ($FI = f_{OL} - f_{RF}$): toda la selectividad y la ganancia se hacen en FI, con filtros fijos.
+- **Frecuencia imagen:** $f_{im} = f_{RF} + 2\,FI$ (oscilador por encima) también produce la FI. El filtro de RF debe atenuarla. Su **rechazo** es:
+
+$$
+\text{IFRR} = \sqrt{1 + Q^2\rho^2}, \qquad \rho = \frac{f_{im}}{f_{RF}} - \frac{f_{RF}}{f_{im}}
+$$
+
+- **Sensibilidad** (capítulo 3) y **selectividad** (capacidad de separar canales vecinos) son las dos cualidades principales del receptor.
+
+| Servicio | FI típica |
+|---|---|
+| Radio AM | 455 kHz |
+| Radio FM | 10,7 MHz |
+| TV analógica | 41 – 47 MHz |
+
+<LabInteractivo ids={['4a-superhet']} />
+
+<CircuitoAnimado id="superhet" />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Desde 1930 casi todos los receptores son superheterodinos: radios, televisores, radares, receptores satelitales. Los receptores de celular y SDR usan una variante (conversión directa o FI baja), pero el problema de la frecuencia imagen y su solución siguen siendo los mismos.
+
+</div>
+
+### 4.6 Modulación angular: FM y PM
+
+En la modulación angular la amplitud es constante y se varía el ángulo:
+
+$$
+s(t) = A_c\cos\left[2\pi f_c t + \theta(t)\right]
+$$
+
+| | **FM** (frecuencia) | **PM** (fase) |
+|---|---|---|
+| Lo que varía en proporción al mensaje | La frecuencia instantánea: $f_i = f_c + k_f v_m(t)$ | La fase: $\theta(t) = k_p v_m(t)$ |
+| Con un tono $V_m\cos\omega_m t$ | $s = A_c\cos(\omega_c t + \beta\sin\omega_m t)$ | $s = A_c\cos(\omega_c t + \beta\cos\omega_m t)$ |
+| Desviación | $\Delta f = k_f V_m$ (no depende de $f_m$) | $\Delta\theta = k_p V_m$ |
+| Índice de modulación | $\beta = \Delta f/f_m$ | $\beta = \Delta\theta$ (no depende de $f_m$) |
+
+FM y PM están emparentadas: la FM es una PM del **integral** del mensaje y la PM es una FM de su **derivada**.
+
+<LabInteractivo ids={['4b-fmpm']} />
+
+El modulador de Armstrong muestra la relación entre PM y FM en un mismo circuito: con el integrador sale FM y sin él, PM.
+
+<CircuitoAnimado id="armstrong" />
+
+### 4.7 Espectro de FM: funciones de Bessel y regla de Carson
+
+Con un tono, la señal FM tiene **infinitas** bandas laterales en $f_c \pm nf_m$, con amplitudes dadas por las funciones de Bessel de primera especie:
+
+$$
+s(t) = A_c\sum_{n=-\infty}^{\infty} J_n(\beta)\cos\left[2\pi(f_c + nf_m)t\right]
+$$
+
+- La potencia total es constante, $P = A_c^2/2R$, porque $J_0^2 + 2\sum_{n\geq1}J_n^2 = 1$: la FM sólo **reparte** la potencia entre la portadora y las bandas.
+- Para ciertos β la portadora desaparece ($J_0(\beta) = 0$ en β = 2,405; 5,52; 8,65…), lo que se usa para calibrar la desviación de un transmisor.
+- **Bandas significativas:** las que superan el 1 % ($|J_n| \geq 0{,}01$).
+- **Regla de Carson** (contiene ~98 % de la potencia):
+
+$$
+B \approx 2(\Delta f + f_m) = 2(\beta + 1)f_m
+$$
+
+- **FM de banda angosta** ($\beta < 0{,}5$): $B \approx 2f_m$, como AM. **De banda ancha**: $B \approx 2\Delta f$.
+
+<LabInteractivo ids={['4b-fm', '4b-bessel']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** La **radiodifusión FM** (88 – 108 MHz) usa $\Delta f = 75$ kHz y audio hasta 15 kHz: β = 5 y Carson da 180 kHz, que caben en canales de 200 kHz. La **FM de banda angosta** ($\Delta f$ = 2,5 a 5 kHz) es la de las radios portátiles, la policía, los bomberos y los radioaficionados en VHF/UHF. El audio de la TV analógica también era FM.
+
+</div>
+
+### 4.8 Moduladores, demoduladores, preénfasis y deénfasis
+
+- **Moduladores FM:** directos (un VCO o un diodo varactor que cambia la frecuencia de un oscilador) o indirectos (método de Armstrong: se genera PM de banda angosta y se multiplica la frecuencia).
+- **Demoduladores FM:** discriminador de pendiente, detector de relación, detector de cuadratura y lazo de enganche de fase (**PLL**), el más usado hoy.
+- **Ruido en FM:** el ruido a la salida del demodulador crece con la frecuencia (densidad $\propto f^2$). Por eso el transmisor **refuerza los agudos** (preénfasis) con una red de constante $\tau$ y el receptor los **atenúa** igual (deénfasis). En América $\tau = 75\ \mu$s ($f_1 = 2122$ Hz); en Europa, 50 µs.
+
+$$
+f_1 = \frac{1}{2\pi\tau} \qquad\qquad |H_{pre}(f)|^2 = 1 + \left(\frac{f}{f_1}\right)^2
+$$
+
+<LabInteractivo ids={['4b-preenfasis']} />
+
+**Modulador FM directo** (con varactor) y **demodulador con PLL**, los dos circuitos más usados:
+
+<CircuitoAnimado id="fm-varactor" />
+
+<CircuitoAnimado id="pll" />
+
+### 4.9 AM contra FM frente al ruido
+
+| | AM | FM |
+|---|---|---|
+| Ancho de banda | $2f_m$ (10 kHz) | $2(\Delta f + f_m)$ (200 kHz) |
+| Inmunidad al ruido | Baja: el ruido suma amplitud y pasa al audio | Alta: un limitador quita las variaciones de amplitud |
+| Mejora de S/N | No | Sí, crece con β (se «cambia» ancho de banda por S/N) |
+| Efecto umbral | No | Sí: por debajo de ~10 dB de S/N la calidad cae bruscamente |
+| Efecto de captura | No | Sí: la emisora más fuerte «captura» al receptor |
+| Eficiencia del transmisor | Baja (amplificador lineal) | Alta (amplificador clase C, amplitud constante) |
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Esta tabla explica la elección de cada servicio: la FM ofrece audio de alta fidelidad con poco ruido a cambio de 20 veces más ancho de banda (por eso está en VHF, donde sobra espectro), mientras que la AM y la SSB llegan más lejos con menos espectro en MF y HF. El efecto de captura es la razón por la que en la aviación se prefiere AM: dos pilotos que hablan a la vez se oyen ambos.
+
+</div>
+
+### 4.10 Las modulaciones analógicas en los sistemas modernos
+
+Podría parecer que AM, FM y PM son cosa del pasado. No es así: la radio analógica sigue viva y, sobre todo, **todas las modulaciones digitales de hoy son AM, FM o PM aplicadas a bits**. Lo que se aprende en este capítulo es la base de 5G, Wi-Fi, GPS y los satélites.
+
+<AplicacionesModernas />
+
+| Modulación analógica | Su versión digital | Dónde está hoy |
+|---|---|---|
+| AM | ASK, **QAM** (AM en I y Q) | 4G/LTE, 5G, Wi-Fi, TV digital ISDB-Tb, cable-módem, ADSL |
+| FM | FSK, **GFSK**, chirp (LoRa), FMCW | Bluetooth, IoT, radar de autos, radioaltímetros |
+| PM | **PSK** (BPSK, QPSK, 8PSK) | GPS, satélites (DVB-S2), 5G, enlaces de microondas |
+| Mezcla y superheterodino | Conversión directa, SDR | Todo receptor: celular, LNB satelital, radio definida por software |
+
+## Ejercicios resueltos
+
+### Amplitud modulada
+
+<Ejercicio calc="4.1" titulo="Ejercicio 4.1 — ¿Por qué no se transmite el audio directamente?" basado="Tomasi cap. 4 · Blake cap. 3 (por confirmar)">
+  <p slot="enunciado">Halle la longitud de una antena de un cuarto de onda para transmitir directamente un tono de 1 kHz, y para una portadora de 1 MHz.</p>
+  <div slot="solucion">
+
+**Audio:** $\lambda/4 = \dfrac{3\times10^8}{4(1000)} = 75\ \text{km}$ → imposible.
+
+**Portadora de 1 MHz:** $\lambda/4 = \dfrac{3\times10^8}{4(10^6)} = 75\ \text{m}$ → una torre de radio AM real.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.2" titulo="Ejercicio 4.2 — Espectro y envolvente de una señal AM" basado="Tomasi cap. 4 (por confirmar)">
+  <p slot="enunciado">Una portadora de 10 V de pico y 500 kHz se modula en AM con un tono de 5 V de pico y 5 kHz. Halle m, las frecuencias y amplitudes del espectro, el ancho de banda y los valores máximo y mínimo de la envolvente.</p>
+  <div slot="solucion">
+
+**1.** $m = 5/10 = 0{,}5$
+
+**2.** Portadora en 500 kHz (10 V); bandas laterales en 495 y 505 kHz de $\dfrac{mV_c}{2} = 2{,}5$ V
+
+**3.** $B = 2(5) = 10$ kHz; $\ V_{\max} = 10(1{,}5) = 15$ V; $\ V_{\min} = 10(0{,}5) = 5$ V
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.3" titulo="Ejercicio 4.3 — Potencias y eficiencia en AM" basado="Tomasi cap. 4 (por confirmar)">
+  <p slot="enunciado">Un transmisor AM tiene una portadora de 1 kW y se modula con m = 0,8. Halle la potencia total, la de cada banda lateral y la eficiencia.</p>
+  <div slot="solucion">
+
+**1.** $P_t = 1000\left(1 + \dfrac{0{,}64}{2}\right) = 1320\ \text{W}$
+
+**2.** $P_{BL} = \dfrac{0{,}64 \times 1000}{4} = 160\ \text{W}$ cada una
+
+**3.** $\eta = \dfrac{0{,}64}{2{,}64} = 24{,}24\ \%$: de 1320 W, sólo 320 W llevan la información.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.4" titulo="Ejercicio 4.4 — Índice de modulación medido con el osciloscopio" basado="Tomasi cap. 4 (por confirmar)">
+  <p slot="enunciado">En el osciloscopio, la envolvente de una señal AM varía entre 18 V y 2 V de pico. Halle m, la amplitud de la portadora y la de la moduladora.</p>
+  <div slot="solucion">
+
+$m = \dfrac{18 - 2}{18 + 2} = 0{,}8$; $\ V_c = \dfrac{18 + 2}{2} = 10$ V; $\ V_m = \dfrac{18 - 2}{2} = 8$ V
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.5" titulo="Ejercicio 4.5 — Índice de modulación por la corriente de antena" basado="Tomasi cap. 4 (por confirmar)">
+  <p slot="enunciado">La corriente de antena de un transmisor AM es 10 A sin modular y sube a 11,2 A al modular. Halle el índice de modulación.</p>
+  <div slot="solucion">
+
+$m = \sqrt{2\left[\left(\dfrac{11{,}2}{10}\right)^2 - 1\right]} = \sqrt{2(0{,}2544)} = 0{,}7133$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.6" titulo="Ejercicio 4.6 — Modulación con dos tonos" basado="Tomasi cap. 4 (por confirmar)">
+  <p slot="enunciado">Una portadora se modula simultáneamente con dos tonos que producen índices de 0,3 y 0,4. Halle el índice total y la potencia total en función de $P_c$.</p>
+  <div slot="solucion">
+
+$m_t = \sqrt{0{,}3^2 + 0{,}4^2} = 0{,}5$; $\ P_t = P_c(1 + 0{,}125) = 1{,}125\,P_c$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.7" titulo="Ejercicio 4.7 — Diseño del detector de envolvente" basado="Tomasi, receptores AM (por confirmar)">
+  <p slot="enunciado">Un detector de envolvente trabaja en la FI de 455 kHz, con audio de hasta 5 kHz y modulación máxima de 0,8. Con R = 10 kΩ, ¿entre qué valores debe estar RC y cuál es el capacitor máximo?</p>
+  <div slot="solucion">
+
+**1.** $RC \gg 1/f_c = 2{,}198\ \mu$s
+
+**2.** $RC \leq \dfrac{\sqrt{1 - 0{,}64}}{2\pi(5000)(0{,}8)} = 23{,}87\ \mu$s
+
+**3.** $C \leq 23{,}87\ \mu\text{s}/10\ \text{k}\Omega = 2{,}387\ \text{nF}$ (se usaría 2,2 nF)
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.8" titulo="Ejercicio 4.8 — AM contra DSB-SC contra SSB" basado="Tomasi cap. 6 · Blake cap. 4 (por confirmar)">
+  <p slot="enunciado">Para la señal del ejercicio 4.3 (portadora de 1 kW, m = 0,8, audio de 5 kHz), compare potencia y ancho de banda en AM, DSB-SC y SSB.</p>
+  <div slot="solucion">
+
+| | Potencia | Ahorro | Ancho de banda |
+|---|---|---|---|
+| AM | 1320 W | — | 10 kHz |
+| DSB-SC | 320 W | 75,8 % | 10 kHz |
+| SSB | 160 W | 87,9 % | 5 kHz |
+
+(Comprobado en el laboratorio 4A: DSB-SC = 24,2 % y SSB = 12,1 % de la potencia de AM).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.9" titulo="Ejercicio 4.9 — Frecuencia imagen y su rechazo" basado="Tomasi cap. 5 (por confirmar)">
+  <p slot="enunciado">Un receptor AM con FI = 455 kHz se sintoniza en 600 kHz. Su filtro de RF tiene Q = 40. Halle la frecuencia del oscilador local, la frecuencia imagen y el rechazo de imagen.</p>
+  <div slot="solucion">
+
+**1.** $f_{OL} = 1055$ kHz; $\ f_{im} = 600 + 910 = 1510$ kHz
+
+**2.** $\rho = \dfrac{1510}{600} - \dfrac{600}{1510} = 2{,}5167 - 0{,}3974 = 2{,}1193$
+
+**3.** $\text{IFRR} = \sqrt{1 + (40 \times 2{,}1193)^2} = 84{,}78 = 38{,}57\ \text{dB}$
+
+  </div>
+</Ejercicio>
+
+### Modulación angular
+
+<Ejercicio calc="4.10" titulo="Ejercicio 4.10 — Desviación, índice y Carson" basado="Tomasi cap. 7 · Blake cap. 5 (por confirmar)">
+  <p slot="enunciado">Un modulador FM tiene una sensibilidad de 5 kHz/V. Se aplica un tono de 2 V y 2 kHz. Halle la desviación, el índice de modulación y el ancho de banda de Carson.</p>
+  <div slot="solucion">
+
+$\Delta f = 5 \times 2 = 10$ kHz; $\ \beta = 10/2 = 5$; $\ B = 2(10 + 2) = 24$ kHz
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.11" titulo="Ejercicio 4.11 — Espectro de Bessel" basado="Tomasi cap. 7 · Blake cap. 5 (por confirmar)">
+  <p slot="enunciado">Una portadora de 10 V se modula en FM con β = 1 y un tono de 10 kHz. Halle las amplitudes de la portadora y de las bandas laterales, el ancho de banda por el criterio del 1 % y por Carson, y compruebe la conservación de la potencia.</p>
+  <div slot="solucion">
+
+**1.** $J_0(1) = 0{,}7652$ → 7,652 V; $\ J_1 = 0{,}4401$ → 4,401 V; $\ J_2 = 0{,}1149$ → 1,149 V; $\ J_3 = 0{,}0196$ → 0,196 V; $\ J_4 = 0{,}0025$ (despreciable)
+
+**2.** Bandas significativas: 3 pares → $B = 2(3)(10) = 60$ kHz. Carson: $2(1 + 1)(10) = 40$ kHz.
+
+**3.** $J_0^2 + 2\sum J_n^2 = 1{,}000000$ (MATLAB, `besselj`): la potencia total no cambia al modular.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.12" titulo="Ejercicio 4.12 — Una emisora de FM comercial" basado="Tomasi cap. 7 (por confirmar)">
+  <p slot="enunciado">La norma de FM comercial fija una desviación máxima de 75 kHz y audio hasta 15 kHz. Halle el índice de desviación y el ancho de banda de Carson. ¿Cabe en un canal de 200 kHz?</p>
+  <div slot="solucion">
+
+$\beta = 75/15 = 5$; $\ B = 2(75 + 15) = 180$ kHz → cabe, con 20 kHz de banda de guarda.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.13" titulo="Ejercicio 4.13 — Modulación de fase" basado="Tomasi cap. 7 (por confirmar)">
+  <p slot="enunciado">Un modulador PM tiene $k_p$ = 2 rad/V. Se aplica un tono de 1,5 V y 3 kHz. Halle la desviación de fase y la desviación de frecuencia equivalente. ¿Qué pasa si el tono sube a 6 kHz?</p>
+  <div slot="solucion">
+
+$\beta = \Delta\theta = 2 \times 1{,}5 = 3$ rad; $\ \Delta f = \beta f_m = 9$ kHz. Con 6 kHz: $\Delta f = 18$ kHz (en FM seguiría igual).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.14" titulo="Ejercicio 4.14 — Red de preénfasis" basado="Tomasi cap. 8 (por confirmar)">
+  <p slot="enunciado">La norma de FM en América usa preénfasis de 75 µs. Halle la frecuencia de quiebre y cuánto se refuerza un tono de 15 kHz.</p>
+  <div slot="solucion">
+
+$f_1 = \dfrac{1}{2\pi(75\times10^{-6})} = 2122{,}1$ Hz; $\ $ refuerzo $= 10\log_{10}\left[1 + (15\,000/2122{,}1)^2\right] = 17{,}07$ dB
+
+  </div>
+</Ejercicio>
+
+### Circuitos de modulación y demodulación
+
+<Ejercicio calc="4.15" titulo="Ejercicio 4.15 — Banda ocupada por una señal SSB" basado="Tomasi cap. 6 · Blake cap. 4 (por confirmar)">
+  <p slot="enunciado">Un transmisor SSB de banda superior tiene la portadora (suprimida) en 14,200 MHz y transmite voz de 300 a 3000 Hz. ¿Qué frecuencias ocupa? Compare su ancho de banda con el de AM.</p>
+  <div slot="solucion">
+
+**1.** BLS: de 14,2003 a 14,2030 MHz.
+
+**2.** SSB: $3000 - 300 = 2700$ Hz; AM: $2(3000) = 6000$ Hz.
+
+**3.** En el espacio de una emisora AM caben 2,22 canales SSB.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.16" titulo="Ejercicio 4.16 — Supresión de portadora del modulador balanceado" basado="Tomasi cap. 6 (por confirmar)">
+  <p slot="enunciado">A la salida de un modulador balanceado, cada banda lateral tiene 1 V y el fabricante especifica 40 dB de supresión de portadora. ¿Qué amplitud tiene la portadora residual?</p>
+  <div slot="solucion">
+
+$V_{c} = 1 \times 10^{-40/20} = 0{,}01\ \text{V}$: la portadora queda 40 dB por debajo (0,01 % de la potencia de una banda).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.17" titulo="Ejercicio 4.17 — Sintonía del superheterodino" basado="Tomasi cap. 5 (por confirmar)">
+  <p slot="enunciado">Un receptor AM cubre de 540 a 1600 kHz con FI = 455 kHz y oscilador por encima. Halle el rango del oscilador local y la relación de capacidades que necesitan el filtro de RF y el oscilador.</p>
+  <div slot="solucion">
+
+**1.** Oscilador local: de 995 a 2055 kHz.
+
+**2.** RF: $(1600/540)^2 = 8{,}779$; $\ $ oscilador: $(2055/995)^2 = 4{,}266$. Los dos capacitores giran juntos, pero el del oscilador necesita menos variación.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.18" titulo="Ejercicio 4.18 — Transmisor de Armstrong" basado="Tomasi cap. 7 (por confirmar)">
+  <p slot="enunciado">Un modulador de Armstrong produce FM de banda angosta con Δf = 25 Hz sobre una portadora de 200 kHz. Se necesita Δf = 75 kHz en 100 MHz. Halle el factor de multiplicación, la portadora después de multiplicar y el oscilador del mezclador.</p>
+  <div slot="solucion">
+
+**1.** $N = 75\,000/25 = 3000$
+
+**2.** $3000 \times 200\ \text{kHz} = 600\ \text{MHz}$
+
+**3.** Mezclando con 500 MHz se obtiene 100 MHz; la desviación sigue siendo 75 kHz.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.19" titulo="Ejercicio 4.19 — Salida de un demodulador PLL" basado="Tomasi cap. 8 (por confirmar)">
+  <p slot="enunciado">El VCO de un demodulador PLL tiene una ganancia de 20 kHz/V. ¿Qué tensión de pico entrega a la salida con una señal FM de Δf = 75 kHz?</p>
+  <div slot="solucion">
+
+$V_{pico} = \dfrac{75}{20} = 3{,}75\ \text{V}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="4.20" titulo="Ejercicio 4.20 — Modulador FM con varactor" basado="Tomasi cap. 7 · Blake cap. 5 (por confirmar)">
+  <p slot="enunciado">El tanque de un oscilador tiene L = 1 µH, un capacitor fijo de 25 pF y un varactor de 25 pF en reposo. El audio hace variar el varactor ±1 pF. Halle la frecuencia de reposo y la desviación.</p>
+  <div slot="solucion">
+
+**1.** $f_0 = \dfrac{1}{2\pi\sqrt{(1\ \mu\text{H})(50\ \text{pF})}} = 22{,}5079\ \text{MHz}$
+
+**2.** Con 49 pF: 22,7364 MHz (+228,5 kHz); con 51 pF: 22,2861 MHz (−221,8 kHz).
+
+**3.** Aproximación: $\Delta f \approx f_0\Delta C/(2C) = 225{,}1$ kHz. La asimetría es una pequeña distorsión propia del varactor.
+
+  </div>
+</Ejercicio>
+
+## Simulador
+
+En el laboratorio virtual de instrumentos elija **«3. Señal AM»**: el osciloscopio muestra la envolvente (de donde sale m) y el analizador muestra la portadora y las dos bandas laterales (de donde salen el ancho de banda y las potencias).
+
+<Instrumentos />
+
+Las simulaciones de cada tema están junto a la teoría: AM (4.2), detector (4.3), bandas laterales (4.4), superheterodino (4.5), FM y PM (4.6), Bessel (4.7) y preénfasis (4.8).
+
+## Laboratorio MATLAB
+
+<div class="aplicacion">
+
+**Sin instalar nada.** Ejecute los dos laboratorios aquí mismo: cambie los parámetros y las gráficas y la «ventana de comandos» se actualizan con los mismos cálculos de los archivos `.m`.
+
+</div>
+
+#### Laboratorio 4A: Modulación de amplitud (AM, DSB-SC, SSB) y superheterodino
+
+<LabInteractivo ids={['4a-am', '4a-detector', '4a-bandalateral', '4a-superhet']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab04a_am.m" download>Descargar lab04a_am.m</a>
+  <a class="lab-boton" href="/guias/guia-lab04a.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab04a/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 4A</summary>
+
+<Lab04a />
+
+</details>
+
+#### Laboratorio 4B: Modulación angular (FM y PM), Bessel, Carson y preénfasis
+
+<LabInteractivo ids={['4b-fm', '4b-bessel', '4b-fmpm', '4b-preenfasis']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab04b_fm.m" download>Descargar lab04b_fm.m</a>
+  <a class="lab-boton" href="/guias/guia-lab04b.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab04b/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 4B</summary>
+
+<Lab04b />
+
+</details>
+
+## Ejercicios propuestos
+
+1. Una portadora de 50 W se modula en AM con m = 0,5. Halle la potencia total. **Respuesta:** 56,25 W.
+2. La envolvente de una señal AM varía entre 12 V y 4 V. Halle m. **Respuesta:** 0,5.
+3. Un transmisor AM tiene una portadora de 500 W y m = 1. ¿Qué potencia transmitiría en SSB? **Respuesta:** 125 W.
+4. Una señal FM tiene Δf = 25 kHz con un tono de 5 kHz. Halle β y el ancho de banda de Carson. **Respuesta:** 5 y 60 kHz.
+5. Un receptor AM con FI = 455 kHz se sintoniza en 1200 kHz. Halle la frecuencia imagen. **Respuesta:** 2110 kHz.
+6. ¿Cuánto vale la amplitud de la portadora de una señal FM con β = 2,405? **Respuesta:** prácticamente cero ($J_0(2{,}405) \approx 0$).
+
+## Autoevaluación
+
+<Autoevaluacion preguntas={[
+  { texto: 'La principal razón para modular es:', opciones: ['Aumentar la potencia', 'Reducir el tamaño de la antena y permitir FDM', 'Eliminar el ruido', 'Reducir la frecuencia'], correcta: 1, explicacion: 'λ/4 para audio sería de decenas de km; además, cada emisora necesita su propia portadora.' },
+  { texto: 'En AM con m = 1, la eficiencia máxima es:', opciones: ['100 %', '50 %', '33,3 %', '25 %'], correcta: 2, explicacion: 'η = m²/(2 + m²) = 1/3.' },
+  { texto: 'Si m > 1 en AM:', opciones: ['Mejora la eficiencia sin problemas', 'Hay sobremodulación y distorsión', 'Se convierte en FM', 'La potencia baja'], correcta: 1, explicacion: 'La envolvente se corta y aparecen bandas laterales espurias.' },
+  { texto: 'Un RC demasiado grande en el detector de envolvente produce:', opciones: ['Rizado', 'Recorte diagonal', 'Sobremodulación', 'Frecuencia imagen'], correcta: 1, explicacion: 'El capacitor no se descarga a tiempo cuando baja la envolvente.' },
+  { texto: 'La SSB ocupa, comparada con AM:', opciones: ['El doble de ancho de banda', 'El mismo ancho de banda', 'La mitad del ancho de banda', 'Un cuarto'], correcta: 2, explicacion: 'Sólo transmite una banda lateral: B = f_m.' },
+  { texto: 'En un superheterodino, la frecuencia imagen se elimina con:', opciones: ['El filtro de FI', 'El filtro de RF antes del mezclador', 'El detector', 'El control de volumen'], correcta: 1, explicacion: 'Una vez en el mezclador, la imagen ya produce la misma FI; debe eliminarse antes.' },
+  { texto: 'En FM, si se duplica la frecuencia de la moduladora (misma amplitud), el índice β:', opciones: ['Se duplica', 'Se reduce a la mitad', 'No cambia', 'Se cuadruplica'], correcta: 1, explicacion: 'β = Δf/f_m y Δf depende sólo de la amplitud.' },
+  { texto: 'La potencia total de una señal FM:', opciones: ['Crece con β', 'Disminuye con β', 'No depende de β', 'Es cero cuando β = 2,405'], correcta: 2, explicacion: 'Σ J_n² = 1: sólo se reparte entre portadora y bandas.' },
+  { texto: 'Con Δf = 75 kHz y f_m = 15 kHz, el ancho de banda de Carson es:', opciones: ['90 kHz', '150 kHz', '180 kHz', '200 kHz'], correcta: 2, explicacion: '2(75 + 15) = 180 kHz.' },
+  { texto: 'El preénfasis en FM sirve para:', opciones: ['Aumentar la potencia del transmisor', 'Mejorar la S/N en los agudos, donde el ruido de FM es mayor', 'Reducir el ancho de banda', 'Eliminar la frecuencia imagen'], correcta: 1, explicacion: 'El ruido a la salida del demodulador FM crece con f; reforzar y luego atenuar los agudos lo reduce.' },
+]} />

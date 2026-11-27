@@ -1,0 +1,98 @@
+---
+// «Resolver con otros datos»: el estudiante cambia los datos y la solución se recalcula paso a paso.
+import { ejercicios } from '../ejercicios/registro';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const ej = (ejercicios as Record<string, any>)[id];
+if (!ej) throw new Error(`Ejercicio sin cálculo: ${id}`);
+---
+<details class="calc" data-calc={id}>
+  <summary>Resolver con otros datos</summary>
+  <div class="calc-datos">
+    {ej.datos.map((q: any) => (
+      <label class={q.tipo === 'texto' ? 'ancho' : ''}>
+        <span>{q.etiqueta}{q.unidad && ` [${q.unidad}]`}</span>
+        {q.tipo === 'texto'
+          ? <input type="text" value={q.valor} data-dato={q.nombre} data-tipo="texto" />
+          : <input type="number" value={q.valor} min={q.min} max={q.max} step="any" data-dato={q.nombre} />}
+      </label>
+    ))}
+  </div>
+  <div class="calc-acciones">
+    <button type="button" class="sim-boton secundario" data-original>Datos originales</button>
+    <span class="calc-aviso" data-aviso aria-live="polite"></span>
+  </div>
+  <div class="calc-pasos" data-pasos aria-live="polite"></div>
+</details>
+
+<style>
+  .calc { margin-top: 0.8rem; border: 1px dashed var(--azul); border-radius: var(--radio); padding: 0.4rem 0.9rem; background: #f7faff; }
+  .calc > summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+  .calc-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 0.5rem 1rem; margin: 0.6rem 0; }
+  .calc-datos label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; }
+  .calc-datos label.ancho { grid-column: 1 / -1; }
+  .calc-datos input { font: inherit; padding: 0.2rem 0.4rem; border: 1px solid var(--borde); border-radius: 4px; }
+  .calc-datos input[type=text] { font-family: monospace; }
+  .calc-datos input.invalido { border-color: var(--rojo); background: #fff3f4; }
+  .calc-acciones { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+  .calc-aviso { color: var(--rojo); font-size: 0.85rem; }
+  .calc-pasos { margin-top: 0.6rem; border-top: 1px solid var(--borde); padding-top: 0.4rem; }
+  .calc-pasos p { margin: 0.45rem 0; }
+  .calc-pasos.viejo { opacity: 0.3; }
+  .calc-pasos .katex-display { margin: 0.3rem 0; }
+</style>
+
+<script>
+  import katex from 'katex';
+  import { ejercicios } from '../ejercicios/registro';
+
+  const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Convierte un paso «texto **negrita** `código` $fórmula$» en HTML
+  const pintar = (paso: string) =>
+    paso.split(/(\$[^$]+\$)/g).map((trozo) => {
+      if (trozo.startsWith('$') && trozo.endsWith('$') && trozo.length > 1)
+        return katex.renderToString(trozo.slice(1, -1), { throwOnError: false, displayMode: false });
+      return escapar(trozo).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`/g, '<code>$1</code>');
+    }).join('');
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-calc]')) {
+    const ej = (ejercicios as Record<string, any>)[raiz.dataset.calc!];
+    const entradas = raiz.querySelectorAll<HTMLInputElement>('[data-dato]');
+    const pasos = raiz.querySelector<HTMLDivElement>('[data-pasos]')!;
+    const aviso = raiz.querySelector<HTMLSpanElement>('[data-aviso]')!;
+
+    const calcular = () => {
+      const p: Record<string, any> = {};
+      let malo = '';
+      entradas.forEach((e) => {
+        const q = ej.datos.find((d: any) => d.nombre === e.dataset.dato);
+        e.classList.remove('invalido');
+        if (e.dataset.tipo === 'texto') { p[q.nombre] = e.value; return; }
+        const v = Number(e.value.replace(',', '.'));
+        if (e.value.trim() === '' || !Number.isFinite(v) || v < q.min || v > q.max) {
+          e.classList.add('invalido');
+          malo ||= `«${q.etiqueta}» debe estar entre ${q.min} y ${q.max}.`;
+        }
+        p[q.nombre] = v;
+      });
+      // Mientras haya un dato inválido, la solución anterior se muestra atenuada para no confundir
+      if (malo) { aviso.textContent = malo; pasos.classList.add('viejo'); return; }
+      try {
+        const lineas: string[] = ej.resolver(p);
+        aviso.textContent = '';
+        pasos.classList.remove('viejo');
+        pasos.innerHTML = lineas.map((l) => `<p>${pintar(l)}</p>`).join('');
+      } catch (err) {
+        aviso.textContent = (err as Error).message;
+        pasos.classList.add('viejo');
+      }
+    };
+    entradas.forEach((e) => e.addEventListener('input', calcular));
+    raiz.querySelector('[data-original]')!.addEventListener('click', () => {
+      entradas.forEach((e) => { e.value = String(ej.datos.find((d: any) => d.nombre === e.dataset.dato).valor); });
+      calcular();
+    });
+    raiz.addEventListener('toggle', () => { if ((raiz as HTMLDetailsElement).open && !pasos.innerHTML) calcular(); });
+  }
+</script>

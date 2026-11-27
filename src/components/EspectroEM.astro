@@ -1,0 +1,132 @@
+---
+// Espectro electromagnético interactivo: bandas de la UIT, servicios y una onda animada
+// cuya longitud cambia con la frecuencia elegida.
+---
+<div class="esp" data-espectro>
+  <p class="sim-titulo">Espectro electromagnético interactivo</p>
+  <div class="esp-barra" data-barra>
+    <div class="esp-bandas" data-bandas></div>
+    <div class="esp-servicios" data-servicios></div>
+    <div class="esp-cursor" data-cursor></div>
+  </div>
+  <div class="esp-ejes" data-ejes></div>
+  <label class="esp-control"><span>Mueva la frecuencia</span>
+    <input type="range" min="0.5" max="15.4" step="0.01" value="8" data-f aria-label="Frecuencia en escala logarítmica" />
+  </label>
+  <div class="esp-info">
+    <div><p class="esp-num" data-fnum></p><p class="esp-et">frecuencia</p></div>
+    <div><p class="esp-num" data-lnum></p><p class="esp-et">longitud de onda λ = c/f</p></div>
+    <div><p class="esp-num" data-banda></p><p class="esp-et">banda</p></div>
+    <div><p class="esp-num esp-chico" data-comp></p><p class="esp-et">λ es del tamaño de…</p></div>
+  </div>
+  <canvas class="esp-onda" data-onda aria-label="Onda electromagnética con la longitud de onda elegida"></canvas>
+  <p class="esp-uso" data-uso></p>
+</div>
+
+<style is:global>
+  .esp { border: 1px solid var(--borde); border-radius: var(--radio); padding: 0.8rem 1rem; margin: 1rem 0; background: #fff; }
+  .esp-barra { position: relative; height: 96px; border-radius: 6px; overflow: hidden; background: #0f1d33; }
+  .esp-bandas { position: absolute; inset: 0 0 50px 0; display: flex; }
+  .esp-bandas div { height: 100%; border-right: 1px solid rgba(255,255,255,0.25); color: #fff; font-size: 10.5px; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+  .esp-servicios { position: absolute; left: 0; right: 0; top: 46px; height: 50px; }
+  .esp-servicios span { position: absolute; top: 0; height: 100%; border-left: 2px solid #ffcf5c; padding-left: 3px; font-size: 10px; color: #ffe7a8; white-space: nowrap; line-height: 1.15; }
+  .esp-servicios span:nth-child(even) { padding-top: 22px; }
+  .esp-cursor { position: absolute; top: 0; bottom: 0; width: 3px; background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; }
+  .esp-ejes { position: relative; height: 18px; font-size: 10.5px; color: var(--texto-suave); }
+  .esp-ejes span { position: absolute; transform: translateX(-50%); }
+  .esp-control { display: flex; flex-direction: column; font-size: 0.85rem; margin-top: 0.3rem; }
+  .esp-control input { width: 100%; }
+  .esp-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+  .esp-info > div { background: var(--fondo-suave); border-radius: 8px; padding: 0.5rem 0.7rem; }
+  .esp-num { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--azul); }
+  .esp-chico { font-size: 0.95rem; }
+  .esp-et { margin: 0; font-size: 0.75rem; color: var(--texto-suave); }
+  .esp-onda { width: 100%; height: 110px; display: block; margin-top: 0.6rem; background: #0f1d33; border-radius: 6px; }
+  .esp-uso { font-size: 0.9rem; margin: 0.5rem 0 0; min-height: 1.4em; }
+</style>
+
+<script>
+  const C = 299792458;
+  const MIN = 0.5, MAX = 15.4;                                  // log10(Hz)
+  const BANDAS: [string, number, number, string][] = [
+    ['ELF', 3, 30, '#3b2a6b'], ['SLF', 30, 300, '#45307a'], ['ULF', 300, 3e3, '#4f3789'], ['VLF', 3e3, 3e4, '#2f4b8a'],
+    ['LF', 3e4, 3e5, '#2b5d9a'], ['MF', 3e5, 3e6, '#2470a8'], ['HF', 3e6, 3e7, '#1f84b2'], ['VHF', 3e7, 3e8, '#1a97b2'],
+    ['UHF', 3e8, 3e9, '#1aa59e'], ['SHF', 3e9, 3e10, '#22a77f'], ['EHF', 3e10, 3e11, '#3aa35d'], ['THz', 3e11, 3e12, '#6a9a3a'],
+    ['Infrarrojo', 3e12, 4.3e14, '#9b3b2b'], ['Visible', 4.3e14, 7.5e14, 'linear-gradient(90deg,#d22,#f80,#ee0,#2b2,#22e,#82f)'], ['UV', 7.5e14, 3e16, '#6a2bb0'],
+  ];
+  const SERVICIOS: [string, number][] = [
+    ['Submarinos', 2e4], ['Radio AM', 1e6], ['Onda corta', 1e7], ['Radio FM', 1e8], ['TV digital', 6e8], ['4G/5G', 1.8e9],
+    ['GPS', 1.57542e9], ['Wi-Fi', 2.4e9], ['TKSat-1 C', 4e9], ['Ku: TKSat-1 y Starlink', 1.2e10], ['Ka', 2.5e10], ['Radar de autos', 7.7e10],
+    ['Fibra 1550 nm', C / 1550e-9], ['Fibra 1310 nm', C / 1310e-9], ['Luz visible', 5.5e14],
+  ];
+  const USOS: [number, number, string][] = [
+    [3, 3e4, 'Comunicación con submarinos y señales horarias: las ondas largas penetran el agua de mar y el suelo.'],
+    [3e4, 3e5, 'Radiofaros y navegación: la onda de tierra sigue la curvatura de la Tierra.'],
+    [3e5, 3e6, 'Radiodifusión AM (535–1705 kHz): onda de tierra de día y reflexión ionosférica de noche.'],
+    [3e6, 3e7, 'Onda corta: se refleja en la ionosfera y llega a otros continentes (radioaficionados, HF marítima y militar).'],
+    [3e7, 3e8, 'Radio FM (88–108 MHz), radios portátiles y aviación: propagación en línea de vista.'],
+    [3e8, 3e9, 'TV digital, telefonía celular 4G/5G, GPS, Wi-Fi 2,4 GHz y Bluetooth.'],
+    [3e9, 3e10, 'Microondas: radioenlaces, Wi-Fi 5/6 GHz, satélites en bandas C y Ku (TKSat-1, Starlink).'],
+    [3e10, 3e11, 'Ondas milimétricas: banda Ka de satélites, 5G de alta capacidad y radares de autos (77 GHz).'],
+    [3e11, 4.3e14, 'Infrarrojo: controles remotos y, sobre todo, la fibra óptica (850, 1310 y 1550 nm).'],
+    [4.3e14, 7.5e14, 'Luz visible: comunicación por luz (Li-Fi) y lo que ven nuestros ojos.'],
+    [7.5e14, 1e17, 'Ultravioleta: ya no se usa para comunicaciones; es radiación que daña los tejidos.'],
+  ];
+  const COMPARA: [number, string][] = [
+    [1e6, 'una cordillera'], [1e4, 'una ciudad'], [1e3, 'un barrio'], [100, 'un estadio de fútbol'], [10, 'un edificio'], [1, 'una persona'],
+    [0.1, 'una mano'], [0.01, 'una uña'], [1e-3, 'un grano de arena'], [1e-4, 'un cabello'], [1e-5, 'una bacteria grande'], [1e-6, 'una bacteria'], [1e-7, 'un virus'], [0, 'un átomo'],
+  ];
+  const pos = (f: number) => ((Math.log10(f) - MIN) / (MAX - MIN)) * 100;
+  const fmtF = (f: number) => { const u: [number, string][] = [[1e15, 'PHz'], [1e12, 'THz'], [1e9, 'GHz'], [1e6, 'MHz'], [1e3, 'kHz'], [1, 'Hz']]; const [d, s] = u.find(([v]) => f >= v) ?? [1, 'Hz']; return `${(f / d).toLocaleString('es', { maximumFractionDigits: 2 })} ${s}`; };
+  const fmtL = (l: number) => { const u: [number, string][] = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']]; const [d, s] = u.find(([v]) => l >= v) ?? [1e-9, 'nm']; return `${(l / d).toLocaleString('es', { maximumFractionDigits: 2 })} ${s}`; };
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-espectro]')) {
+    const bandas = raiz.querySelector<HTMLElement>('[data-bandas]')!, servicios = raiz.querySelector<HTMLElement>('[data-servicios]')!;
+    const cursor = raiz.querySelector<HTMLElement>('[data-cursor]')!, ejes = raiz.querySelector<HTMLElement>('[data-ejes]')!;
+    const inp = raiz.querySelector<HTMLInputElement>('[data-f]')!, lienzo = raiz.querySelector<HTMLCanvasElement>('[data-onda]')!;
+    const ctx = lienzo.getContext('2d')!;
+    for (const [n, a, b, col] of BANDAS) {
+      const d = document.createElement('div');
+      const ancho = pos(Math.min(b, 10 ** MAX)) - pos(Math.max(a, 10 ** MIN));
+      d.style.width = `${ancho}%`; d.style.background = col; d.textContent = ancho > 4 ? n : '';
+      d.title = `${n}: ${fmtF(a)} – ${fmtF(b)}`;
+      bandas.append(d);
+    }
+    for (const [n, f] of SERVICIOS) {
+      const s = document.createElement('span'); s.style.left = `${pos(f)}%`; s.textContent = n; servicios.append(s);
+    }
+    for (let e = 1; e <= 15; e += 2) { const s = document.createElement('span'); s.style.left = `${pos(10 ** e)}%`; s.textContent = fmtF(10 ** e); ejes.append(s); }
+
+    let fase = 0, ultimo = performance.now(), visible = false;
+    const actualizar = () => {
+      const f = 10 ** Number(inp.value), l = C / f;
+      cursor.style.left = `${pos(f)}%`;
+      raiz.querySelector('[data-fnum]')!.textContent = fmtF(f);
+      raiz.querySelector('[data-lnum]')!.textContent = fmtL(l);
+      raiz.querySelector('[data-banda]')!.textContent = (BANDAS.find(([, a, b]) => f >= a && f < b) ?? ['—'])[0] as string;
+      raiz.querySelector('[data-comp]')!.textContent = (COMPARA.find(([v]) => l >= v) ?? [0, 'un átomo'])[1];
+      raiz.querySelector('[data-uso]')!.textContent = (USOS.find(([a, b]) => f >= a && f < b) ?? [0, 0, ''])[2];
+    };
+    const dibujar = (ahora: number) => {
+      const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora;
+      if (visible) {
+        const dpr = devicePixelRatio || 1, W = lienzo.clientWidth, H = lienzo.clientHeight;
+        if (lienzo.width !== W * dpr) { lienzo.width = W * dpr; lienzo.height = H * dpr; }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+        const lg = Number(inp.value);
+        const ciclos = 1 + ((lg - MIN) / (MAX - MIN)) * 40;     // más frecuencia → más ciclos en pantalla
+        fase += dt * 2.5;
+        const hue = 260 - ((lg - MIN) / (MAX - MIN)) * 260;
+        ctx.strokeStyle = `hsl(${hue}, 90%, 65%)`; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let x = 0; x <= W; x += 1) { const y = H / 2 - (H * 0.36) * Math.sin((2 * Math.PI * ciclos * x) / W - fase * 2 * Math.PI); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke();
+        ctx.fillStyle = '#9cb3d6'; ctx.font = '12px system-ui';
+        ctx.fillText(`λ = ${fmtL(C / 10 ** lg)}  (la onda avanza a la velocidad de la luz)`, 10, H - 8);
+      }
+      requestAnimationFrame(dibujar);
+    };
+    inp.addEventListener('input', actualizar);
+    new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(raiz);
+    actualizar(); requestAnimationFrame(dibujar);
+  }
+</script>

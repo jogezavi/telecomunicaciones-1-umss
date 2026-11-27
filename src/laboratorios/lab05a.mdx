@@ -1,0 +1,55 @@
+export const meta = { numero: '5A', capitulo: '5-aplicaciones', titulo: 'Medios guiados: par trenzado, coaxial y fibra óptica', archivo: 'lab05a_medios.m' };
+
+### Objetivos
+
+1. Comparar la atenuación del par trenzado (Cat 6), el coaxial (RG-6) y la fibra óptica en función de la frecuencia y la longitud.
+2. Transmitir bits por un medio guiado con **atenuación, distorsión, ruido e interferencia** variables, y contar los errores.
+3. Calcular la apertura numérica, el ángulo de aceptación y la dispersión modal de una fibra.
+
+### Materiales
+
+- MATLAB (sin toolboxes adicionales), GNU Octave o MATLAB Online.
+- Archivo `lab05a_medios.m`.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 5 → Laboratorio MATLAB).
+
+### Modelos usados
+
+| Medio | Atenuación (aproximada) | Fuente del dato |
+|---|---|---|
+| Par trenzado Cat 6 | $1{,}808\sqrt f + 0{,}017f + 0{,}2/\sqrt f$ dB/100 m ($f$ en MHz, hasta 250 MHz) | Modelo tipo TIA-568 (por confirmar con la norma) |
+| Coaxial RG-6 | $0{,}66\sqrt f$ dB/100 m | Ajustado a datos de la UIT: 0,66 dB a 1 MHz y ≈ 32 dB a 2150 MHz |
+| Fibra monomodo (1550 nm) | 0,22 dB/km | Hoja de datos de cable G.652.D |
+| Fibra multimodo (850 nm) | 3 dB/km y dispersión modal de salto de índice | Valor típico didáctico |
+
+### Procedimiento
+
+1. Ejecute con los valores por defecto y compare con la tabla de resultados esperados.
+2. **Parte 1.** Compare los tres medios a 10 MHz y a 500 MHz. ¿Cuál «sufre» más con la frecuencia?
+3. **Parte 2 (atenuación y distorsión).** Con el par trenzado a 100 Mb/s, suba la longitud a 200 m y luego a 400 m. Observe cómo se deforman los pulsos (los «1» aislados llegan más chicos que una serie de «0»: las frecuencias altas se atenúan más).
+4. **Parte 2 (ruido).** Suba `sigma` hasta que aparezcan errores. Anote la S/N a la que ocurre.
+5. **Parte 2 (interferencia).** Ponga `Ai = 300` mV y pruebe `fi` = 1, 30 y 300 MHz.
+6. **Parte 2 (fibra).** Cambie a `medio = 3` con 10 000 m y luego a `medio = 4` con 2000 m a 20 Mb/s.
+7. **Parte 3.** Cambie $n_2$ a 1,47 y a 1,40. ¿Qué pasa con la apertura numérica y con la velocidad máxima?
+
+### Resultados esperados (con los valores por defecto)
+
+| Parte | Magnitud | Valor esperado |
+|---|---|---|
+| 1 | Atenuación en 100 m a 100 MHz | Cat 6: 19,80 dB · RG-6: 6,60 dB · fibra: 0,022 dB |
+| 1 | Distancia para perder 30 dB | Cat 6: 152 m · RG-6: 455 m · fibra: 136 km |
+| 2 | Cat 6, 100 m, 100 Mb/s: atenuación a Rb/2 y amplitud | 13,66 dB · 0,370 V (S/N = 25,4 dB con σ = 20 mV) |
+| 3 | Ángulo crítico, AN, aceptación | 80,57° · 0,2425 · 14,03° |
+| 3 | Dispersión modal en 1 km y Rb máx | 67,63 ns · 7,39 Mb/s |
+
+![Parte 1: atenuación de los medios guiados](/laboratorios/img/lab05a_fig1.png)
+
+![Parte 2: bits por un par trenzado de 100 m](/laboratorios/img/lab05a_fig2.png)
+
+![Parte 3: ensanchamiento del pulso en la fibra multimodo](/laboratorios/img/lab05a_fig3.png)
+
+### Preguntas para el informe
+
+1. ¿Por qué la atenuación del cobre crece con la frecuencia y la de la fibra no (en el rango de frecuencias de la señal)?
+2. ¿Por qué Ethernet sobre par trenzado se limita a 100 m?
+3. ¿Cómo se defiende el par trenzado de la interferencia? ¿Y el coaxial?
+4. ¿Por qué la fibra multimodo limita la velocidad aunque casi no atenúe? ¿Cómo lo resuelve la fibra monomodo?

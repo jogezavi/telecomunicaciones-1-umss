@@ -1,0 +1,77 @@
+---
+// Simulador: síntesis de Fourier de una onda cuadrada o triangular.
+---
+<div class="simulador" data-sim-fourier>
+  <div class="sim-controles">
+    <label>Señal
+      <select data-forma>
+        <option value="cuadrada">Cuadrada</option>
+        <option value="triangular">Triangular</option>
+      </select>
+    </label>
+    <label><span>Armónicos impares: <strong data-n-out>3</strong></span>
+      <input type="range" min="1" max="50" step="1" value="3" data-n aria-label="Número de armónicos impares" />
+    </label>
+    <label><span>Amplitud: <strong data-v-out>5</strong> V</span>
+      <input type="range" min="1" max="10" step="1" value="5" data-v aria-label="Amplitud en voltios" />
+    </label>
+  </div>
+  <div class="sim-graficas">
+    <div data-tiempo class="sim-grafica"></div>
+    <div data-espectro class="sim-grafica"></div>
+  </div>
+  <p class="sim-dato" data-info></p>
+</div>
+
+<script>
+  import Plotly from 'plotly.js-basic-dist-min';
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-sim-fourier]')) {
+    const $ = <T extends Element>(s: string) => raiz.querySelector(s) as T;
+    const forma = $<HTMLSelectElement>('[data-forma]');
+    const nIn = $<HTMLInputElement>('[data-n]');
+    const vIn = $<HTMLInputElement>('[data-v]');
+    const divT = $<HTMLDivElement>('[data-tiempo]');
+    const divF = $<HTMLDivElement>('[data-espectro]');
+    const f0 = 1; // kHz
+    const t = Array.from({ length: 1000 }, (_, i) => (i * 2) / 999); // 0 a 2 ms
+
+    // Coeficiente del armónico n (impar) según la forma de onda
+    const coef = (n: number, V: number, tipo: string) =>
+      tipo === 'cuadrada' ? (4 * V) / (n * Math.PI) : ((8 * V) / (Math.PI ** 2 * n * n)) * (((n - 1) / 2) % 2 ? -1 : 1);
+    const ideal = (x: number, V: number, tipo: string) => {
+      const fase = (x * f0) % 1;
+      if (tipo === 'cuadrada') return fase < 0.5 ? V : -V;
+      return fase < 0.25 ? 4 * V * fase : fase < 0.75 ? 2 * V - 4 * V * fase : 4 * V * fase - 4 * V;
+    };
+
+    const dibujar = () => {
+      const N = Number(nIn.value), V = Number(vIn.value), tipo = forma.value;
+      $('[data-n-out]').textContent = String(N);
+      $('[data-v-out]').textContent = String(V);
+      const ns = Array.from({ length: N }, (_, k) => 2 * k + 1);
+      const suma = t.map((x) => ns.reduce((s, n) => s + coef(n, V, tipo) * Math.sin(2 * Math.PI * n * f0 * x), 0));
+      const capa = { margin: { l: 50, r: 10, t: 35, b: 45 }, font: { size: 13 }, showlegend: true,
+                     legend: { orientation: 'h' as const, y: -0.25 } };
+      Plotly.react(divT, [
+        { x: t, y: t.map((x) => ideal(x, V, tipo)), name: 'Ideal', line: { color: '#888', dash: 'dot' } },
+        { x: t, y: suma, name: 'Suma de armónicos', line: { color: '#0c3c78', width: 2 } },
+      ], { ...capa, title: { text: 'Dominio del tiempo' }, xaxis: { title: { text: 't [ms]' } },
+           yaxis: { title: { text: 'x(t) [V]' }, range: [-1.4 * V, 1.4 * V] } },
+      { displayModeBar: false, responsive: true });
+      const nMostrar = Array.from({ length: 25 }, (_, k) => 2 * k + 1);
+      Plotly.react(divF, [
+        { type: 'bar', x: nMostrar.map((n) => n * f0), y: nMostrar.map((n) => Math.abs(coef(n, V, tipo))),
+          marker: { color: nMostrar.map((n) => (n <= 2 * N - 1 ? '#a6192e' : '#cfd3d9')) }, name: 'Amplitud |bₙ|' },
+      ], { ...capa, title: { text: 'Espectro de amplitud' }, xaxis: { title: { text: 'f [kHz]' }, range: [0, 30] },
+           yaxis: { title: { text: 'Amplitud [V]' } } },
+      { displayModeBar: false, responsive: true });
+      const pTot = tipo === 'cuadrada' ? V * V : (V * V) / 3;
+      const pSum = ns.reduce((s, n) => s + coef(n, V, tipo) ** 2 / 2, 0);
+      $('[data-info]').textContent =
+        `Con ${N} armónico(s) impar(es) se recupera el ${((100 * pSum) / pTot).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % de la potencia de la señal (resistencia de 1 Ω).`;
+    };
+    [forma, nIn, vIn].forEach((el) => el.addEventListener('input', dibujar));
+    dibujar();
+  }
+</script>

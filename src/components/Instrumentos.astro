@@ -1,0 +1,119 @@
+---
+// Osciloscopio vs analizador de espectros: la misma señal vista en el tiempo y en la frecuencia.
+// Sistema de 50 Ω. Las pantallas se refrescan continuamente (ruido en vivo).
+---
+<div class="simulador" data-instrumentos>
+  <p class="sim-titulo">Laboratorio virtual: osciloscopio y analizador de espectros</p>
+  <div class="sim-controles">
+    <label><span>Señal conectada a los dos instrumentos</span>
+      <select data-caso>
+        <option value="tono">1. Tono puro de 1 kHz</option>
+        <option value="distorsion">2. Amplificador con distorsión armónica</option>
+        <option value="am">3. Señal AM (portadora 10 kHz, m = 0,5)</option>
+        <option value="interferencia">4. Dos emisoras + interferencia débil + ruido</option>
+      </select>
+    </label>
+    <button type="button" class="sim-boton" data-play>Congelar pantallas</button>
+  </div>
+  <div class="sim-graficas">
+    <div class="sim-grafica" data-osc></div>
+    <div class="sim-grafica" data-ae></div>
+  </div>
+  <div class="medidas">
+    <div>
+      <h4>Lo que mide el osciloscopio (tiempo)</h4>
+      <ul data-med-osc></ul>
+    </div>
+    <div>
+      <h4>Lo que mide el analizador (frecuencia)</h4>
+      <ul data-med-ae></ul>
+    </div>
+  </div>
+  <p class="sim-dato" data-info></p>
+</div>
+
+<script>
+  import Plotly from 'plotly.js-basic-dist-min';
+
+  type Comp = { f: number; Vp: number };            // f en kHz, Vp en V
+  type Caso = { comps: Comp[]; ruido: number; ventana: number; span: number; nota: string };
+  const R = 50;
+  const casos: Record<string, Caso> = {
+    tono: { comps: [{ f: 1, Vp: 1 }], ruido: 0.0005, ventana: 5, span: 10,
+      nota: 'Un tono puro: en el osciloscopio una sinusoide; en el analizador UNA sola línea. Las dos potencias totales coinciden.' },
+    distorsion: { comps: [{ f: 1, Vp: 1 }, { f: 2, Vp: 0.01 }, { f: 3, Vp: 0.0316 }], ruido: 0.0005, ventana: 5, span: 10,
+      nota: 'En el osciloscopio parece una sinusoide perfecta. El analizador revela la 2.ª armónica a −40 dBc y la 3.ª a −30 dBc: esa distorsión es invisible en el tiempo, pero interferiría con otros canales.' },
+    am: { comps: [{ f: 10, Vp: 1 }, { f: 9, Vp: 0.25 }, { f: 11, Vp: 0.25 }], ruido: 0.0005, ventana: 3, span: 20,
+      nota: 'El osciloscopio muestra la envolvente (con Vmáx y Vmín se calcula m). El analizador muestra la portadora y las dos bandas laterales: el ancho de banda (2 kHz) se lee directamente.' },
+    interferencia: { comps: [{ f: 5, Vp: 1 }, { f: 12, Vp: 0.5 }, { f: 8, Vp: 0.003 }], ruido: 0.02, ventana: 2, span: 20,
+      nota: 'La interferencia de 8 kHz es 50 dB más débil que la emisora principal: en el osciloscopio queda escondida bajo el ruido; en el analizador se ve con claridad por encima del piso de ruido.' },
+  };
+  const dBm = (W: number) => 10 * Math.log10(W / 1e-3);
+  const fmt = (v: number, d = 2) => v.toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const gauss = () => Math.sqrt(-2 * Math.log(Math.random() + 1e-12)) * Math.cos(2 * Math.PI * Math.random());
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-instrumentos]')) {
+    const sel = raiz.querySelector<HTMLSelectElement>('[data-caso]')!;
+    const play = raiz.querySelector<HTMLButtonElement>('[data-play]')!;
+    const divO = raiz.querySelector<HTMLDivElement>('[data-osc]')!;
+    const divA = raiz.querySelector<HTMLDivElement>('[data-ae]')!;
+    const cfg = { displayModeBar: false, responsive: true, staticPlot: true };
+    const pantalla = (titulo: string, x: object, y: object) => ({
+      title: { text: titulo, font: { color: '#e8f0e8' } }, paper_bgcolor: '#11161c', plot_bgcolor: '#0b0f13',
+      font: { color: '#b8c4b8', size: 12 }, margin: { l: 55, r: 15, t: 35, b: 45 }, showlegend: false,
+      xaxis: { gridcolor: '#2a3a2a', zeroline: false, ...x }, yaxis: { gridcolor: '#2a3a2a', zeroline: false, ...y },
+    });
+    let vivo = true;
+
+    const medir = () => {
+      const c = casos[sel.value];
+      // ---- Osciloscopio: muestras en el tiempo (con ruido) ----
+      const N = 1500, t = Array.from({ length: N }, (_, i) => (i * c.ventana) / N); // ms
+      const v = t.map((tt) => c.comps.reduce((s, k) => s + k.Vp * Math.cos(2 * Math.PI * k.f * tt), 0) + c.ruido * gauss());
+      const vmax = Math.max(...v), vmin = Math.min(...v);
+      const vrms = Math.sqrt(v.reduce((s, x) => s + x * x, 0) / N);
+      const escala = Math.max(...c.comps.map((k) => k.Vp)) * 1.0 + c.comps.slice(1).reduce((s, k) => s + k.Vp, 0);
+      Plotly.react(divO, [{ x: t, y: v, line: { color: '#f2e94e', width: 1.6 } }],
+        pantalla('OSCILOSCOPIO', { title: { text: 't [ms]' }, range: [0, c.ventana], dtick: c.ventana / 10 },
+                 { title: { text: 'V' }, range: [-1.6 * escala, 1.6 * escala] }), cfg);
+
+      // ---- Analizador de espectros: dBm vs f ----
+      const M = 600, RBW = c.span / 120, f = Array.from({ length: M }, (_, i) => (i * c.span) / (M - 1));
+      const Pk = c.comps.map((k) => ({ f: k.f, P: (k.Vp * k.Vp) / 2 / R }));            // W por componente
+      // Ruido blanco repartido en 250 kHz de ancho de banda; el analizador sólo ve la parte dentro del RBW
+      const piso = Math.max(1e-13, (c.ruido * c.ruido / R) * (RBW / 250));
+      const traza = f.map((ff) => {
+        const lin = Pk.reduce((s, k) => s + k.P * Math.pow(2, -(((ff - k.f) / (RBW / 2)) ** 2)), 0);
+        return dBm(lin + piso * (0.5 + Math.random()));
+      });
+      Plotly.react(divA, [{ x: f, y: traza, line: { color: '#5ef28a', width: 1.4 } }],
+        { ...pantalla('ANALIZADOR DE ESPECTROS', { title: { text: 'f [kHz]' }, range: [0, c.span] },
+                      { title: { text: 'dBm' }, range: [-110, 20], dtick: 10 }),
+          annotations: Pk.map((k) => ({ x: k.f, y: dBm(k.P) + 4, text: `${fmt(dBm(k.P), 1)} dBm`, showarrow: false,
+                                        font: { color: '#e8f0e8', size: 11 } })) }, cfg);
+
+      // ---- Medidas ----
+      const Ptot = Pk.reduce((s, k) => s + k.P, 0);
+      const fs = c.comps.map((k) => k.f);
+      const bw = Math.max(...fs) - Math.min(...fs);
+      raiz.querySelector('[data-med-osc]')!.innerHTML = `
+        <li class="si">Vpp = ${fmt(vmax - vmin, 3)} V</li>
+        <li class="si">Vrms = ${fmt(vrms, 3)} V → P total = Vrms²/R = ${fmt(dBm(vrms * vrms / R))} dBm</li>
+        <li class="no">¿Qué frecuencias contiene? No se puede saber</li>
+        <li class="no">¿Cuánta potencia hay en cada frecuencia? No</li>
+        <li class="no">¿Ancho de banda? No</li>
+        <li class="no">Componentes débiles (−40 dB o menos): invisibles</li>`;
+      raiz.querySelector('[data-med-ae]')!.innerHTML =
+        Pk.slice().sort((a, b) => a.f - b.f).map((k) => `<li class="si">${fmt(k.f, 0)} kHz → ${fmt(dBm(k.P))} dBm</li>`).join('') + `
+        <li class="si">P total = Σ Pᵢ = ${fmt(Ptot * 1e3, 3)} mW = ${fmt(dBm(Ptot))} dBm</li>
+        <li class="si">Ancho de banda = ${fmt(Math.max(...fs), 0)} − ${fmt(Math.min(...fs), 0)} = ${fmt(bw, 0)} kHz${bw === 0 ? ' (una sola línea)' : ''}</li>
+        <li class="si">Piso de ruido ≈ ${fmt(dBm(piso), 0)} dBm (RBW = ${fmt(RBW * 1000, 0)} Hz)</li>`;
+      raiz.querySelector('[data-info]')!.textContent = c.nota;
+    };
+
+    sel.addEventListener('change', medir);
+    play.addEventListener('click', () => { vivo = !vivo; play.textContent = vivo ? 'Congelar pantallas' : 'Reanudar'; });
+    window.setInterval(() => { if (vivo) medir(); }, 400);
+    medir();
+  }
+</script>

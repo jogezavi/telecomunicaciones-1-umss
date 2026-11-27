@@ -1,0 +1,54 @@
+---
+// Autoevaluación de opción múltiple con retroalimentación inmediata.
+interface Pregunta { texto: string; opciones: string[]; correcta: number; explicacion: string }
+interface Props { preguntas: Pregunta[] }
+const { preguntas } = Astro.props;
+---
+<form class="autoeval" data-autoeval>
+  {preguntas.map((p, i) => (
+    <fieldset class="pregunta" data-correcta={p.correcta} data-explicacion={p.explicacion}>
+      <legend>{i + 1}. {p.texto}</legend>
+      {p.opciones.map((o, j) => (
+        <label><input type="radio" name={`p${i}`} value={j} /> {o}</label>
+      ))}
+      <p class="retro" aria-live="polite"></p>
+    </fieldset>
+  ))}
+  <button type="submit">Revisar respuestas</button>
+  <p class="resultado" aria-live="polite"></p>
+</form>
+
+<style>
+  .autoeval fieldset { border: 1px solid var(--borde); border-radius: var(--radio); margin: 0 0 0.8rem; padding: 0.6rem 1rem; }
+  .autoeval legend { font-weight: 600; padding: 0 0.3rem; }
+  .autoeval label { display: block; padding: 0.15rem 0; cursor: pointer; }
+  .autoeval button { font: inherit; padding: 0.35rem 1rem; border-radius: 6px; border: 1px solid var(--azul);
+    background: var(--azul); color: #fff; cursor: pointer; }
+  .retro { margin: 0.3rem 0 0; font-size: 0.9rem; }
+  .retro.bien { color: #1e6b2f; }
+  .retro.mal { color: var(--rojo); }
+  .resultado { font-weight: 600; }
+</style>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-autoeval]')) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let buenas = 0, sinResponder = 0;
+      const preguntas = form.querySelectorAll<HTMLFieldSetElement>('fieldset');
+      preguntas.forEach((fs) => {
+        const marcada = fs.querySelector<HTMLInputElement>('input:checked');
+        const retro = fs.querySelector('.retro')!;
+        retro.className = 'retro';
+        if (!marcada) { sinResponder++; retro.textContent = 'Elige una opción.'; retro.classList.add('mal'); return; }
+        const ok = Number(marcada.value) === Number(fs.dataset.correcta);
+        if (ok) buenas++;
+        retro.textContent = (ok ? 'Correcto. ' : 'Incorrecto. ') + fs.dataset.explicacion;
+        retro.classList.add(ok ? 'bien' : 'mal');
+      });
+      form.querySelector('.resultado')!.textContent = sinResponder
+        ? `Te faltan ${sinResponder} pregunta(s) por responder.`
+        : `Resultado: ${buenas} de ${preguntas.length}.`;
+    });
+  }
+</script>

@@ -1,0 +1,199 @@
+---
+// Circuito animado: la corriente se mueve por los cables (puntos de color), cada sonda muestra
+// la forma de onda en ese punto (como un osciloscopio) y la antena irradia ondas.
+// Las etapas se pueden recorrer una por una. Todo en «cámara lenta».
+import { circuitos } from '../circuitos/registro';
+import { dibujarElemento } from '../circuitos/simbolos';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const c = circuitos[id];
+if (!c) throw new Error(`Circuito desconocido: ${id}`);
+
+const ruta = (p: [number, number][]) => 'M' + p.map(([x, y]) => `${x} ${y}`).join(' L');
+const cables = c.cables.map((w, i) => `
+  <g data-etapa="${w.etapa ?? 0}">
+    <path d="${ruta(w.p)}" class="cable${w.guiones ? ' guiones' : ''}"/>
+    ${w.s ? `<path d="${ruta(w.p)}" class="corriente" data-cable="${i}" data-s="${w.s}"/>` : ''}
+  </g>`).join('');
+const elementos = c.elementos.map((e, i) => dibujarElemento(e, i)).join('');
+const sondas = c.sondas.map((s, i) => {
+  const w = s.ancho ?? 150, h = 52;
+  return `<g data-etapa="${s.etapa ?? 0}" class="sonda">
+    <text x="${s.x}" y="${s.y - 5}" class="sonda-et">${s.et}</text>
+    <rect x="${s.x}" y="${s.y}" width="${w}" height="${h}" rx="5" class="sonda-fondo"/>
+    <line x1="${s.x}" x2="${s.x + w}" y1="${s.y + h / 2}" y2="${s.y + h / 2}" class="sonda-cero"/>
+    <polyline data-sonda="${i}" class="sonda-traza" data-s="${s.s}" points=""/>
+  </g>`;
+}).join('');
+const radiacion = c.elementos.map((e, i) => (e.t === 'antena' && e.senal)
+  ? `<g data-rad="${i}" data-s="${e.senal}" data-x="${e.x}" data-y="${e.y - 46}">${Array.from({ length: 14 }, () => '<circle class="onda" r="0"/>').join('')}</g>` : '').join('');
+// margen izquierdo de 80 px para las etiquetas de las fuentes
+const svg = `<svg viewBox="-80 0 980 ${c.alto}" class="circ-svg" role="img" aria-label="${c.titulo}">${radiacion}${cables}${elementos}${sondas}</svg>`;
+---
+<div class="circuito" data-circuito={id}>
+  <p class="circ-titulo">Circuito animado: {c.titulo}</p>
+  <p class="circ-desc">{c.descripcion}</p>
+  <div class="circ-controles">
+    <button type="button" class="sim-boton" data-play>Pausar</button>
+    <button type="button" class="sim-boton secundario" data-recorrer>Recorrer etapa por etapa</button>
+    <label><span>Cámara lenta</span><input type="range" min="0.2" max="2" step="0.1" value="1" data-vel aria-label="Velocidad de la animación" /></label>
+    {c.params.map((q) => (
+      <label><span>{q.etiqueta}: <strong data-out={q.nombre}>{q.opciones ? q.opciones[Number(q.valor) - (q.min ?? 0)] : q.valor}</strong>{q.unidad ? ` ${q.unidad}` : ''}</span>
+        <input type="range" min={q.min} max={q.max} step={q.paso} value={q.valor} data-param={q.nombre} aria-label={q.etiqueta} />
+      </label>
+    ))}
+  </div>
+  <div class="circ-lienzo" set:html={svg} />
+  <p class="circ-estado" data-estado aria-live="polite"></p>
+  <ol class="circ-etapas">
+    {c.etapas.map((t, i) => <li><button type="button" data-etapa-btn={i + 1}><strong>{i + 1}.</strong> {t}</button></li>)}
+  </ol>
+  <p class="circ-leyenda">Puntos de color = corriente (avanzan y retroceden con la corriente alterna; en continua avanzan siempre). Haga clic en una etapa para resaltarla.</p>
+  <details class="circ-materiales">
+    <summary>Para armarlo: lista de materiales</summary>
+    <table>
+      <thead><tr><th>Componente</th><th>Valor o modelo</th><th>Nota</th></tr></thead>
+      <tbody>{c.materiales.map((m) => <tr><td>{m.item}</td><td>{m.valor}</td><td>{m.nota ?? ''}</td></tr>)}</tbody>
+    </table>
+    {c.notaArmado && <p class="circ-nota">{c.notaArmado}</p>}
+  </details>
+</div>
+
+<style is:global>
+  .circuito { border: 1px solid var(--borde); border-top: 4px solid #1e6b2f; border-radius: var(--radio); padding: 0.7rem 1rem 1rem; margin: 1.2rem 0; background: #fff; }
+  .circ-titulo { margin: 0; font-weight: 700; color: #1e6b2f; }
+  .circ-desc { margin: 0.2rem 0 0.6rem; font-size: 0.9rem; color: var(--texto-suave); }
+  .circ-controles { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: end; }
+  .circ-controles label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.85rem; }
+  .circ-controles input[type=range] { width: 200px; }
+  .circ-lienzo { margin-top: 0.6rem; overflow-x: auto; }
+  .circ-svg { width: 100%; min-width: 640px; height: auto; display: block; color: #24364d; font-family: inherit; }
+  .circ-svg .cable { stroke: #9aa4b2; stroke-width: 2.2; fill: none; stroke-linejoin: round; }
+  .circ-svg .cable.guiones { stroke-dasharray: 6 5; }
+  .circ-svg .corriente { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 0.1 13; }
+  .circ-svg .sonda-fondo { fill: #0f1720; }
+  .circ-svg .sonda-cero { stroke: #2d3b4a; stroke-width: 1; }
+  .circ-svg .sonda-traza { fill: none; stroke-width: 1.8; }
+  .circ-svg .sonda-et { font-size: 11.5px; font-weight: 600; fill: #24364d; }
+  .circ-svg .onda { fill: none; stroke-width: 2.5; }
+  .circ-svg [data-etapa] { transition: opacity 0.3s; }
+  .circ-svg.enfoque [data-etapa].apagado { opacity: 0.15; }
+  .circ-estado { margin: 0.4rem 0 0; font-size: 0.9rem; font-weight: 600; color: #24364d; min-height: 1.2em; }
+  .circ-etapas { margin: 0.6rem 0 0; padding-left: 0; list-style: none; display: grid; gap: 0.3rem; }
+  .circ-etapas button { all: unset; display: block; cursor: pointer; font-size: 0.88rem; line-height: 1.45; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid transparent; }
+  .circ-etapas button:hover { background: var(--fondo-suave); }
+  .circ-etapas button:focus-visible { outline: 3px solid var(--rojo); }
+  .circ-etapas button.activa { background: #eef7f0; border-color: #1e6b2f; }
+  .circ-leyenda { font-size: 0.78rem; color: var(--texto-suave); margin: 0.4rem 0 0; }
+  .circ-materiales { margin-top: 0.6rem; }
+  .circ-materiales summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+  .circ-materiales table { font-size: 0.85rem; }
+  .circ-nota { font-size: 0.85rem; background: #fff8e6; border-left: 4px solid #c58a00; padding: 0.5rem 0.8rem; border-radius: 0; }
+</style>
+
+<script>
+  import { circuitos } from '../circuitos/registro';
+
+  const COLORES: [RegExp, string][] = [
+    [/audio|mod$|vc|cvar|finst/, '#25a244'], [/port|ol$|^q$|vco/, '#3b82f6'],
+    [/alimentacion|ires/, '#f59e0b'], [/colector|idiodo|icap|pd/, '#a855f7'], [/.*/, '#ef4444'],
+  ];
+  const color = (s: string) => COLORES.find(([r]) => r.test(s))![1];
+  const VENTANA = 4;                       // segundos visibles en cada sonda
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-circuito]')) {
+    const c = circuitos[raiz.dataset.circuito!];
+    const svg = raiz.querySelector<SVGSVGElement>('svg')!;
+    const params: Record<string, number> = Object.fromEntries(c.params.map((q) => [q.nombre, Number(q.valor)]));
+    const estado: Record<string, number> = {};
+    const corrientes = [...svg.querySelectorAll<SVGPathElement>('.corriente')].map((el) => {
+      const cab = c.cables[Number(el.dataset.cable)];
+      el.style.stroke = color(cab.s!);
+      return { el, s: cab.s!, k: cab.k ?? 1, off: 0 };
+    });
+    const sondas = [...svg.querySelectorAll<SVGPolylineElement>('[data-sonda]')].map((el) => {
+      const s = c.sondas[Number(el.dataset.sonda)];
+      el.style.stroke = color(s.s);
+      return { el, def: s, hist: [] as [number, number][] };
+    });
+    const antenas = [...svg.querySelectorAll<SVGGElement>('[data-rad]')].map((g) => ({
+      circulos: [...g.querySelectorAll<SVGCircleElement>('circle')], s: g.dataset.s!, x: Number(g.dataset.x), y: Number(g.dataset.y),
+      frentes: [] as { t0: number; a: number }[], prev: 0, pico: 0,
+    }));
+    antenas.forEach((a) => a.circulos.forEach((ci) => { ci.setAttribute('cx', String(a.x)); ci.setAttribute('cy', String(a.y)); ci.style.stroke = color(a.s); }));
+    const estadoEl = raiz.querySelector<HTMLElement>('[data-estado]')!;
+    const play = raiz.querySelector<HTMLButtonElement>('[data-play]')!;
+    const vel = raiz.querySelector<HTMLInputElement>('[data-vel]')!;
+    const botonesEtapa = [...raiz.querySelectorAll<HTMLButtonElement>('[data-etapa-btn]')];
+    const recorrer = raiz.querySelector<HTMLButtonElement>('[data-recorrer]')!;
+    let t = 0, ultimo = performance.now(), corriendo = true, visible = false, gira: number | undefined;
+
+    const pintarEstado = () => { estadoEl.textContent = c.estadoTexto ? c.estadoTexto(params) : ''; };
+    raiz.querySelectorAll<HTMLInputElement>('[data-param]').forEach((inp) => inp.addEventListener('input', () => {
+      params[inp.dataset.param!] = Number(inp.value);
+      const q = c.params.find((x) => x.nombre === inp.dataset.param)!;
+      raiz.querySelector(`[data-out="${inp.dataset.param}"]`)!.textContent = q.opciones ? q.opciones[Number(inp.value) - (q.min ?? 0)] : inp.value;
+      pintarEstado();
+    }));
+    pintarEstado();
+
+    const enfocar = (n: number | null) => {
+      botonesEtapa.forEach((b) => b.classList.toggle('activa', Number(b.dataset.etapaBtn) === n));
+      svg.classList.toggle('enfoque', n !== null);
+      svg.querySelectorAll<SVGElement>('[data-etapa]').forEach((el) => {
+        const et = Number(el.dataset.etapa);
+        el.classList.toggle('apagado', n !== null && et !== 0 && et !== n);
+      });
+    };
+    botonesEtapa.forEach((b) => b.addEventListener('click', () => {
+      if (gira) { clearInterval(gira); gira = undefined; recorrer.textContent = 'Recorrer etapa por etapa'; }
+      const n = Number(b.dataset.etapaBtn);
+      enfocar(b.classList.contains('activa') ? null : n);
+    }));
+    recorrer.addEventListener('click', () => {
+      if (gira) { clearInterval(gira); gira = undefined; recorrer.textContent = 'Recorrer etapa por etapa'; enfocar(null); return; }
+      let n = 1; enfocar(n); recorrer.textContent = 'Detener recorrido';
+      gira = window.setInterval(() => { n = n >= c.etapas.length ? 1 : n + 1; enfocar(n); }, 4500);
+    });
+    play.addEventListener('click', () => { corriendo = !corriendo; play.textContent = corriendo ? 'Pausar' : 'Continuar'; });
+
+    const cuadro = (ahora: number) => {
+      const dtReal = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora;
+      if (corriendo && visible && dtReal > 0) {
+        const dt = dtReal * Number(vel.value) * 0.5;
+        t += dt;
+        const v = c.calcular(t, dt, params, estado);
+        for (const cr of corrientes) {                    // la corriente mueve los puntos
+          cr.off -= (v[cr.s] ?? 0) * cr.k * 70 * dt;
+          cr.el.style.strokeDashoffset = String(cr.off);
+        }
+        for (const so of sondas) {                        // osciloscopios
+          so.hist.push([t, v[so.def.s] ?? 0]);
+          while (so.hist.length && t - so.hist[0][0] > VENTANA) so.hist.shift();
+          const w = so.def.ancho ?? 150, h = 52, r = so.def.rango ?? 1.2;
+          so.el.setAttribute('points', so.hist.map(([ti, vi]) =>
+            `${(so.def.x + w * (1 - (t - ti) / VENTANA)).toFixed(1)},${(so.def.y + h / 2 - Math.max(-1, Math.min(1, vi / r)) * (h / 2 - 3)).toFixed(1)}`).join(' '));
+        }
+        for (const a of antenas) {                        // ondas que salen de la antena
+          const x = v[a.s] ?? 0;
+          a.pico = Math.max(a.pico, Math.abs(x));
+          if (a.prev < 0 && x >= 0) { a.frentes.push({ t0: t, a: Math.min(1, a.pico) }); a.pico = 0; }
+          a.prev = x;
+          a.frentes = a.frentes.filter((f) => (t - f.t0) * 55 < 150).slice(-a.circulos.length);
+          a.circulos.forEach((ci, i) => {
+            const f = a.frentes[i];
+            if (!f) { ci.setAttribute('r', '0'); return; }
+            const rr = (t - f.t0) * 55;
+            ci.setAttribute('r', rr.toFixed(1));
+            ci.style.opacity = String(Math.max(0, f.a * (1 - rr / 150)));
+            ci.style.strokeWidth = String(1 + 2.5 * f.a);
+          });
+        }
+      }
+      requestAnimationFrame(cuadro);
+    };
+    new IntersectionObserver((ents) => { visible = ents[0].isIntersecting; }).observe(raiz);
+    requestAnimationFrame(cuadro);
+  }
+</script>

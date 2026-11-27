@@ -1,0 +1,52 @@
+export const meta = { numero: 2, capitulo: '2-conceptos', titulo: 'Potencia, ancho de banda, distorsión y capacidad de canal', archivo: 'lab02_conceptos.m' };
+
+### Objetivos
+
+1. Medir el valor eficaz y la potencia de una señal compuesta, y su relación potencia pico a promedio (PAPR).
+2. Comparar tres definiciones del ancho de banda de un pulso: hasta el primer nulo, 90 % y 99 % de la energía.
+3. Observar la distorsión lineal (amplitud y fase) que un canal RC produce en una onda cuadrada.
+4. Observar la distorsión no lineal: armónicos e intermodulación de 2.º y 3.er orden.
+5. Calcular la capacidad de un canal con Nyquist/Hartley y con Shannon.
+
+### Materiales
+
+- MATLAB (sin toolboxes adicionales), GNU Octave o MATLAB Online.
+- Archivo `lab02_conceptos.m`.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 2 → Laboratorio MATLAB), con los mismos parámetros.
+
+### Procedimiento
+
+1. Ejecute el archivo con los valores por defecto y compare con la tabla de resultados esperados.
+2. **Parte 1.** Cambie las amplitudes y verifique que $V_{rms}^2 = V_0^2 + A_1^2/2 + A_2^2/2$. Ponga $f_1 = f_2$: ¿qué pasa?
+3. **Parte 2.** Cambie `tau`. ¿Cambian los múltiplos de $1/\tau$ del 90 % y del 99 %?
+4. **Parte 3.** Baje `fc` a 300 Hz y súbala a 10 kHz. Describa la salida en cada caso.
+5. **Parte 4.** Ponga `a3 = 0` y luego `a2 = 0`. Identifique qué productos genera cada término.
+6. **Parte 5.** Calcule la capacidad de un canal Wi-Fi de 20 MHz con 25 dB de S/N.
+
+### Resultados esperados (con los valores por defecto)
+
+| Parte | Magnitud | Valor esperado |
+|---|---|---|
+| 1 | $V_{rms}$, potencia, PAPR | 4,0620 V; 0,3300 W = 25,19 dBm; 6,91 dB |
+| 2 | Nulo, 90 %, 99 % (τ = 1 µs) | 1 MHz; 0,849 MHz; 10,29 MHz |
+| 3 | Salida de los armónicos 1, 3, 5 | 0,9003 V (−45°); 0,1342 V (−71,57°); 0,0499 V (−78,69°) |
+| 4 | Fundamental; IM3; IM2 | 0,98875 V; −48,42 dBc; −39,90 dBc |
+| 5 | Shannon; Nyquist con M = 16; S/N para 56 kb/s | 30 898 b/s; 24 800 b/s; 54,38 dB |
+
+![Parte 1: señal compuesta y potencia de cada componente](/laboratorios/img/lab02_fig1.png)
+
+![Parte 2: definiciones de ancho de banda de un pulso](/laboratorios/img/lab02_fig2.png)
+
+![Parte 3: onda cuadrada a través de un canal RC](/laboratorios/img/lab02_fig3.png)
+
+![Parte 4: curva de transferencia no lineal y espectro de salida](/laboratorios/img/lab02_fig4.png)
+
+![Parte 5: capacidad de Shannon en función de la S/N](/laboratorios/img/lab02_fig5.png)
+
+### Preguntas para el informe
+
+1. ¿Por qué se suman las potencias de las componentes, pero no sus amplitudes?
+2. ¿Qué definición de ancho de banda usaría para asignar un canal? ¿Por qué el 99 % es tanto mayor que el ancho hasta el primer nulo?
+3. Con `fc = 300 Hz`, ¿qué armónicos «sobreviven»? ¿Cómo cambia la forma de onda?
+4. ¿Qué productos de intermodulación caen cerca de los tonos y no se pueden quitar con un filtro?
+5. ¿Qué limita más a un módem telefónico: el ancho de banda o la relación S/N?

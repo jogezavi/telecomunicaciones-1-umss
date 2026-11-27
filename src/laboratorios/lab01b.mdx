@@ -1,0 +1,59 @@
+export const meta = { numero: '1B', capitulo: '1-introduccion', titulo: 'Fasores, delta de Dirac, convolución y analizador de espectros', archivo: 'lab01b_tiempo_frecuencia.m' };
+
+### Objetivos
+
+1. Visualizar un fasor que gira y su proyección, que es la señal en el tiempo.
+2. Comprobar que un pulso de área 1 que se angosta tiende a $\delta(t)$ y que su espectro se vuelve plano.
+3. Animar la convolución de un bit con un canal RC y observar la interferencia entre símbolos (ISI).
+4. Calcular la respuesta en frecuencia de un canal con eco (multitrayecto).
+5. Comparar osciloscopio y analizador de espectros: potencia total, potencia por componente, ancho de banda y componentes débiles.
+
+### Materiales
+
+- MATLAB (sin toolboxes adicionales), GNU Octave o MATLAB Online.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 1 → Laboratorio MATLAB), con los mismos parámetros.
+- Archivo `lab01b_tiempo_frecuencia.m`.
+
+### Procedimiento
+
+1. Ejecute el archivo. Las partes 1 y 3 son **animaciones**: observe cómo se mueven antes de que termine cada una. (Para obtener sólo las gráficas finales, escriba `animar = false;` en la ventana de comandos antes de ejecutar).
+2. **Parte 1 — Fasor.** Observe que la suma de los fasores azul y verde (rojo) gira a la misma velocidad. Anote $|V_T|$ y su fase.
+3. **Parte 2 — Delta.** Compare los cuatro pulsos y sus espectros. ¿Dónde cae el primer nulo para cada τ?
+4. **Parte 3 — Convolución.** Siga los pasos invertir, desplazar, multiplicar e integrar. Anote $y(T)$ y $y(2T)$. En la figura «ISI» compare los dos canales.
+5. **Parte 4 — Multitrayecto.** Mida en la gráfica el máximo, el mínimo y la separación entre mínimos de $|H(f)|$.
+6. **Parte 5 — Instrumentos.** Compare la potencia total calculada en el tiempo (osciloscopio) y en la frecuencia (analizador). Identifique la 2.ª armónica en cada pantalla.
+
+### Resultados esperados (con los valores por defecto)
+
+| Parte | Magnitud | Valor esperado |
+|---|---|---|
+| 1 | Fasor suma $V_T$ | 11,18 V ∠ 3,43° |
+| 2 | Primer nulo con τ = 0,03 ms | 33,3 kHz |
+| 3 | $y(T)$, $y(2T)$ con RC = 0,5 µs | ≈ 0,862 V (teoría 0,8647)\*, 0,1170 V |
+| 4 | $\lvert H\rvert$ máximo, mínimo, periodo | +3,52 dB, −6,02 dB, 500 kHz |
+| 5 | Potencia total (tiempo y frecuencia) | 11,25 mW en ambos (Parseval) |
+| 5 | Portadora, bandas laterales, 2.ª armónica | 10,00 dBm; −2,04 dBm; −30 dBm |
+| 5 | Ancho de banda (99 % de la potencia) | 10 kHz (95 a 105 kHz) |
+
+\* La pequeña diferencia en $y(T)$ es error numérico: justo en $t = T$ el pulso tiene un salto.
+
+![Parte 1: fasor giratorio y señal en el tiempo](/laboratorios/img/lab01b_fig1.png)
+
+![Parte 2: pulsos que tienden a delta y sus espectros](/laboratorios/img/lab01b_fig2.png)
+
+![Parte 3: convolución gráfica de un bit con un canal RC](/laboratorios/img/lab01b_fig3.png)
+
+![Parte 3b: secuencia de bits por dos canales, ISI](/laboratorios/img/lab01b_fig4.png)
+
+![Parte 4: respuesta en frecuencia del canal con eco](/laboratorios/img/lab01b_fig5.png)
+
+![Parte 5: osciloscopio y analizador de espectros](/laboratorios/img/lab01b_fig6.png)
+
+### Preguntas para el informe
+
+1. ¿Por qué el fasor suma gira a la misma velocidad que los fasores que lo forman? ¿Qué pasaría si tuvieran frecuencias distintas?
+2. ¿Qué ancho de banda tendría un pulso de 1 ns? ¿Por qué se usa un impulso para medir la respuesta de un canal?
+3. En la figura de ISI, ¿con cuál canal se distinguen los bits? Relacione RC, ancho de banda y velocidad máxima de transmisión.
+4. Cambie `t0` a 1 µs en la parte 4. ¿Qué pasa con la separación entre los mínimos de $|H(f)|$?
+5. ¿Por qué la potencia total es igual en el tiempo y en la frecuencia? ¿Qué información da **sólo** el analizador de espectros?
+6. La 2.ª armónica está a −40 dBc. Exprese esa relación en voltaje y explique por qué no se ve en el osciloscopio.

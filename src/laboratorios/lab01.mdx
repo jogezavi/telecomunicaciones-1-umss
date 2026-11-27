@@ -1,0 +1,50 @@
+export const meta = { numero: '1A', capitulo: '1-introduccion', titulo: 'Series de Fourier, espectro y decibelios', archivo: 'lab01_fourier.m' };
+
+### Objetivos
+
+1. Sintetizar una onda cuadrada sumando sus armónicos (serie de Fourier) y observar el fenómeno de Gibbs.
+2. Obtener el espectro de amplitud con la FFT y compararlo con la teoría $b_n = \dfrac{4V}{n\pi}$.
+3. Expresar el espectro en dBV e interpretar la diferencia entre armónicos.
+4. Analizar el espectro de un tren de pulsos rectangulares y su envolvente $|\mathrm{sinc}|$.
+
+### Materiales
+
+- MATLAB (cualquier versión reciente, sin toolboxes adicionales) o GNU Octave (gratuito), o MATLAB Online.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 1 → Laboratorio MATLAB), con los mismos parámetros.
+- Archivo `lab01_fourier.m`.
+
+### Procedimiento
+
+1. Descargue `lab01_fourier.m`, ábralo en MATLAB u Octave y ejecútelo (tecla F5 o botón *Run*).
+2. **Parte 1.** Observe las 4 gráficas de síntesis (1, 3, 9 y 49 armónicos). Anote el valor máximo que imprime la ventana de comandos.
+3. **Parte 2.** Compare la tabla «FFT contra teoría» que aparece en la ventana de comandos.
+4. **Parte 3.** Verifique que la 3.ª armónica esté $20\log_{10}3 \approx 9{,}54$ dB por debajo de la fundamental.
+5. **Parte 4.** Cambie `tau` (ancho del pulso) a 0,05 ms y luego a 0,25 ms. Observe dónde caen los nulos del espectro.
+6. Cambie `V` y `f0` en la sección de parámetros y explique qué cambia en cada gráfica.
+
+### Resultados esperados (con los valores por defecto)
+
+| Magnitud | Valor esperado |
+|---|---|
+| Amplitud de la fundamental, $b_1$ | 6,366 V |
+| Amplitud de la 3.ª armónica, $b_3$ | 2,122 V (teoría); la FFT da 2,123 V |
+| Sobrepico de Gibbs con 49 armónicos | ≈ 5,89 V (≈ 9 % del salto) |
+| Diferencia entre fundamental y 3.ª armónica | 9,54 dB |
+| Tren de pulsos: componente DC | 0,20 V |
+| Tren de pulsos: primer nulo | 10 kHz |
+
+![Síntesis de Fourier con 1, 3, 9 y 49 armónicos](/laboratorios/img/lab01_fig1.png)
+
+![Espectro de amplitud: FFT contra teoría](/laboratorios/img/lab01_fig2.png)
+
+![Espectro de la onda cuadrada en dBV](/laboratorios/img/lab01_fig3.png)
+
+![Tren de pulsos y su espectro con envolvente sinc](/laboratorios/img/lab01_fig4.png)
+
+### Preguntas para el informe
+
+1. ¿Por qué una onda cuadrada simétrica no tiene armónicos pares?
+2. ¿Cuántos armónicos se necesitan para recuperar el 95 % de la potencia? (Pista: use el simulador del capítulo).
+3. Al reducir `tau`, ¿qué pasa con la ubicación de los nulos y con el ancho de banda? Relacione con la regla $B \approx 1/\tau$.
+4. Explique por qué la 3.ª armónica está 9,54 dB por debajo de la fundamental.
+5. ¿Por qué el sobrepico de Gibbs no desaparece aunque se sumen más armónicos?

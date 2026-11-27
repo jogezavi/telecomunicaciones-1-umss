@@ -1,0 +1,397 @@
+---
+numero: 2
+titulo: "Conceptos"
+resumen: "Señales, dominio del tiempo y de la frecuencia, potencia, ancho de banda, distorsión y capacidad de canal."
+referencias: "Tomasi cap. 1 · Blake cap. 1 (por confirmar)"
+---
+
+import Ejercicio from '../../components/Ejercicio.astro';
+import LabInteractivo from '../../components/LabInteractivo.astro';
+import Instrumentos from '../../components/Instrumentos.astro';
+import Autoevaluacion from '../../components/Autoevaluacion.astro';
+import Lab02 from '../../laboratorios/lab02.mdx';
+
+## Objetivos
+
+Al terminar este capítulo, el estudiante será capaz de:
+
+1. Clasificar señales (periódicas, de energía o de potencia, analógicas o digitales, deterministas o aleatorias).
+2. Calcular el valor eficaz, la potencia y la relación pico a promedio (PAPR) de una señal compuesta.
+3. Definir y calcular el ancho de banda de una señal y de un canal con distintos criterios.
+4. Distinguir la distorsión lineal de la no lineal y calcular THD y productos de intermodulación.
+5. Explicar la mezcla de frecuencias, la frecuencia intermedia y la frecuencia imagen.
+6. Calcular la capacidad de un canal con Nyquist, Hartley y Shannon.
+
+## Teoría
+
+### 2.1 Clasificación de las señales
+
+| Criterio | Tipos | Ejemplo en telecomunicaciones |
+|---|---|---|
+| Repetición | **Periódica** $x(t) = x(t + T)$ / **aperiódica** | Portadora / un mensaje de voz |
+| Contenido | **De potencia** ($0 < P < \infty$, $E = \infty$) / **de energía** ($0 < E < \infty$, $P = 0$) | Portadora continua / un pulso, una ráfaga |
+| Valores | **Analógica** (continua) / **digital** (valores discretos) | Audio del micrófono / bits de un módem |
+| Predictibilidad | **Determinista** / **aleatoria** | Tono de prueba / voz, datos, ruido |
+
+$$
+E = \int_{-\infty}^{\infty} |x(t)|^2\,dt \qquad\qquad P = \lim_{T\to\infty}\frac{1}{T}\int_{-T/2}^{T/2} |x(t)|^2\,dt
+$$
+
+(sobre una resistencia de 1 Ω; para otra carga se divide entre $R$).
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Las señales que llevan información son **aleatorias**: si se pudieran predecir, no llevarían información. Por eso se describen con su potencia y su espectro promedio, no con una fórmula exacta. Un radar o un enlace por ráfagas (GSM, Wi-Fi) usa señales **de energía**; una emisora de radio, **de potencia**.
+
+</div>
+
+### 2.2 Dominio del tiempo y dominio de la frecuencia
+
+La misma señal se puede describir de dos maneras equivalentes:
+
+- **Tiempo:** $x(t)$, lo que muestra el osciloscopio. Útil para ver la forma, los flancos, los niveles y la sincronización.
+- **Frecuencia:** $X(f)$, lo que muestra el analizador de espectros. Útil para ver el ancho de banda, la distorsión, las interferencias y la potencia de cada componente.
+
+La transformada de Fourier conecta las dos (capítulo 1, secciones 1.7 y 1.11). En telecomunicaciones casi todas las decisiones de diseño (asignar un canal, elegir un filtro, cumplir la norma) se toman **en frecuencia**.
+
+### 2.3 Potencia, valor eficaz y relación pico a promedio
+
+Para una señal formada por componentes de **frecuencias distintas**, las potencias se suman (son ortogonales):
+
+$$
+x(t) = V_0 + \sum_k A_k\cos(2\pi f_k t + \theta_k) \qquad\Rightarrow\qquad V_{rms}^2 = V_0^2 + \sum_k \frac{A_k^2}{2}, \qquad P = \frac{V_{rms}^2}{R}
+$$
+
+**Valores eficaces típicos:**
+
+| Forma de onda (pico $V_p$) | $V_{rms}$ | Factor de cresta $V_p/V_{rms}$ |
+|---|---|---|
+| Senoidal | $V_p/\sqrt2$ | $\sqrt2$ (3,01 dB) |
+| Cuadrada simétrica | $V_p$ | 1 (0 dB) |
+| Triangular | $V_p/\sqrt3$ | $\sqrt3$ (4,77 dB) |
+
+**PAPR** (*peak-to-average power ratio*): $\text{PAPR} = \dfrac{V_{pico}^2}{V_{rms}^2}$, normalmente en dB.
+
+Pruebe en la simulación que las potencias se suman y que el pico depende de cómo se alinean las componentes:
+
+<LabInteractivo ids={['2-potencia']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?**
+
+- **Potencia del transmisor.** Las normas y los presupuestos de enlace hablan de potencia media (en W o dBm), que es $V_{rms}^2/R$.
+- **PAPR y amplificadores.** Una señal con PAPR alta (OFDM en Wi-Fi, LTE y TV digital tiene 10 a 12 dB) obliga a usar un amplificador mucho más grande que la potencia media, o el pico se recorta y aparece distorsión. Por eso el amplificador de un celular trabaja «alejado» de su máximo (*back-off*).
+
+</div>
+
+### 2.4 Ancho de banda
+
+El **ancho de banda** es el rango de frecuencias que ocupa una señal ($B = f_{max} - f_{min}$) o que deja pasar un canal. Para señales reales (cuyo espectro no termina abruptamente) hay varias definiciones:
+
+| Definición | Criterio | Uso típico |
+|---|---|---|
+| A −3 dB | Donde la potencia cae a la mitad | Filtros, amplificadores, canales |
+| Nulo a nulo | Hasta el primer cero del espectro | Señales de pulsos (datos) |
+| Por fracción de potencia (90 %, 99 %) | Contiene ese porcentaje de la potencia | Normativa: «ancho de banda ocupado» (99 %) |
+| Absoluto | Fuera de él el espectro es cero | Sólo en señales ideales |
+
+**Anchos de banda de servicios:**
+
+| Señal | Ancho de banda |
+|---|---|
+| Voz telefónica | 300 – 3400 Hz → 3,1 kHz |
+| Audio de alta fidelidad | 20 Hz – 20 kHz |
+| Emisora AM | 10 kHz |
+| Emisora FM | 200 kHz (canal) |
+| TV analógica / digital ISDB-Tb | 6 MHz |
+| Wi-Fi | 20 a 160 MHz |
+
+Vea cuánto difieren las definiciones para un mismo pulso:
+
+<LabInteractivo ids={['2-anchobanda']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** El ancho de banda es lo que **se asigna y se cobra**: el Estado entrega canales de un ancho determinado y mide el «ancho de banda ocupado» (99 % de la potencia) para verificar que la emisora no invade a sus vecinas. También define cuántos usuarios caben en una banda y, junto con la S/N, la máxima velocidad de datos (sección 2.7).
+
+</div>
+
+### 2.5 Distorsión lineal y no lineal
+
+Un sistema **lineal** responde con $y(t) = x(t) * h(t)$. No crea frecuencias nuevas, pero puede alterar las que hay:
+
+- **Distorsión de amplitud:** $|H(f)|$ no es constante en la banda de la señal.
+- **Distorsión de fase (retardo):** la fase de $H(f)$ no es lineal con $f$, así que cada frecuencia llega con un retardo distinto. El **retardo de grupo** es $\tau_g = -\dfrac{1}{2\pi}\dfrac{d\theta}{df}$.
+
+Para **no distorsionar**, el canal debe cumplir $H(f) = K\,e^{-j2\pi f t_0}$ en la banda de la señal: ganancia constante y retardo constante.
+
+<LabInteractivo ids={['2-canalrc']} />
+
+Un sistema **no lineal** (un amplificador cerca de saturación) se modela como $y = a_1x + a_2x^2 + a_3x^3 + \dots$ y **crea frecuencias nuevas**:
+
+- **Armónicos:** con un tono $f_1$ aparecen $2f_1, 3f_1, \dots$ Se mide con la **distorsión armónica total**:
+
+$$
+\text{THD} = \frac{\sqrt{V_2^2 + V_3^2 + V_4^2 + \cdots}}{V_1}
+$$
+
+- **Intermodulación (IMD):** con dos tonos $f_1$ y $f_2$ aparecen $mf_1 \pm nf_2$. Los de **3.er orden**, $2f_1 - f_2$ y $2f_2 - f_1$, caen **junto a la señal** y no se pueden filtrar. Con dos tonos de amplitud $A$: $V_{IM3} = \tfrac34|a_3|A^3$ crece con $A^3$, mientras la fundamental crece con $A$; el punto donde se cruzarían es el **punto de intercepción de 3.er orden (IP3)**, un dato clave en las hojas de datos de amplificadores y receptores.
+
+<LabInteractivo ids={['2-nolineal']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?**
+
+- **Distorsión lineal:** un cable largo o un filtro con fase no lineal ensancha los pulsos y produce **interferencia entre símbolos**; los módems la corrigen con **ecualizadores**.
+- **Distorsión no lineal:** el amplificador de potencia de una estación base con muchas portadoras genera productos de intermodulación que caen en canales vecinos (interferencia de canal adyacente). Por eso se especifican THD, IP3 y la potencia en canal adyacente (ACPR), y se mide con el analizador de espectros (pruebe el caso 2 del laboratorio virtual de la sección **Simulador**).
+
+</div>
+
+### 2.6 Mezcla de frecuencias
+
+Un **mezclador** es una no linealidad usada a propósito: multiplica dos señales y produce la suma y la diferencia de sus frecuencias (capítulo 1, sección 1.5). El término $a_2x^2$ de la simulación anterior es justamente un mezclador: con $f_1$ y $f_2$ produce $f_2 - f_1$ y $f_1 + f_2$.
+
+En el **receptor superheterodino**, la señal de radiofrecuencia $f_{RF}$ se mezcla con un oscilador local $f_{OL}$ para obtener una **frecuencia intermedia** fija:
+
+$$
+FI = f_{OL} - f_{RF} \qquad (\text{AM: } 455\ \text{kHz};\ \ \text{FM: } 10{,}7\ \text{MHz})
+$$
+
+Un problema: también la **frecuencia imagen** $f_{im} = f_{RF} + 2\,FI$ produce la misma FI, y debe eliminarse con un filtro antes del mezclador. El receptor se estudia en detalle en el capítulo 4.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Todo receptor de radio, TV, celular o satélite usa mezcladores para llevar la señal a una frecuencia donde es fácil filtrarla y amplificarla. En los transmisores, los mezcladores suben la señal de banda base a la frecuencia del canal.
+
+</div>
+
+### 2.7 Capacidad de canal: Nyquist, Hartley y Shannon
+
+**Nyquist:** un canal de ancho de banda $B$ (sin ruido) puede transmitir como máximo $R_s = 2B$ símbolos por segundo (baudios).
+
+**Hartley:** si cada símbolo tiene $M$ niveles, lleva $\log_2 M$ bits:
+
+$$
+C = 2B\log_2 M \quad [\text{b/s}]
+$$
+
+**Shannon** (con ruido gaussiano): el límite absoluto, para cualquier modulación y código, es
+
+$$
+C = B\log_2\!\left(1 + \frac{S}{N}\right) \quad [\text{b/s}]
+$$
+
+Con más ancho de banda o con más S/N se puede transmitir más rápido, pero la S/N entra dentro de un logaritmo: duplicar la potencia sólo añade, como mucho, $B$ bits por segundo.
+
+<LabInteractivo ids={['2-capacidad']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Shannon dice **qué es posible**. Un módem telefónico (3,1 kHz, ≈ 30 dB) no puede pasar de unos 31 kb/s; por eso el ADSL usa un ancho de banda mucho mayor del mismo par de cobre. Las modulaciones modernas (QAM de alto orden y códigos LDPC en Wi-Fi, 5G y TV digital) llegan muy cerca de este límite.
+
+</div>
+
+## Ejercicios resueltos
+
+### Señales y potencia
+
+<Ejercicio calc="2.1" titulo="Ejercicio 2.1 — ¿Señal de energía o de potencia?" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">(a) Calcule la energía de un pulso rectangular de 5 V y 2 ms sobre 1 Ω. (b) Calcule la potencia de una senoide de 5 V de pico sobre 1 Ω. Clasifique cada señal.</p>
+  <div slot="solucion">
+
+**(a)** $E = A^2 T = (5)^2(2\times10^{-3}) = 0{,}05\ \text{J}$. Como la energía es finita, la potencia promedio en un tiempo infinito es $P = 0$: **señal de energía**.
+
+**(b)** $P = \dfrac{V_p^2}{2R} = \dfrac{25}{2} = 12{,}5\ \text{W}$. Dura indefinidamente, así que $E = \infty$: **señal de potencia**.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="2.2" titulo="Ejercicio 2.2 — Valor eficaz, potencia y PAPR de una señal compuesta" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">La señal $v(t) = 2 + 3\cos(2\pi\cdot 1\ \text{kHz}\cdot t) + 4\cos(2\pi\cdot 3\ \text{kHz}\cdot t)$ V se aplica a 50 Ω. Halle el valor eficaz, la potencia en W y dBm, el valor pico y la PAPR.</p>
+  <div slot="solucion">
+
+**1. Valor eficaz (se suman las potencias):**
+$V_{rms} = \sqrt{2^2 + \dfrac{3^2}{2} + \dfrac{4^2}{2}} = \sqrt{4 + 4{,}5 + 8} = \sqrt{16{,}5} = 4{,}062\ \text{V}$
+
+**2. Potencia:** $P = \dfrac{16{,}5}{50} = 0{,}33\ \text{W} = 25{,}19\ \text{dBm}$
+
+**3. Pico:** en $t = 0$ los dos cosenos valen 1: $V_{pico} = 2 + 3 + 4 = 9\ \text{V}$
+
+**4. PAPR:** $\dfrac{81}{16{,}5} = 4{,}909 = 6{,}91\ \text{dB}$
+
+**Error frecuente:** sumar los valores eficaces ($2 + 2{,}12 + 2{,}83 = 6{,}95$ V) es incorrecto: se suman los **cuadrados**. (Verificado en MATLAB: el valor medido con muestras también da 4,0620 V).
+
+  </div>
+</Ejercicio>
+
+### Ancho de banda
+
+<Ejercicio calc="2.3" titulo="Ejercicio 2.3 — ¿Cuántas emisoras AM caben en la banda?" basado="Tomasi, radiodifusión AM (por confirmar)">
+  <p slot="enunciado">Las emisoras AM transmiten audio de hasta 5 kHz. La banda de radiodifusión va de 535 a 1705 kHz. ¿Qué ancho de banda ocupa cada emisora y cuántas caben sin superponerse?</p>
+  <div slot="solucion">
+
+**1.** La AM produce dos bandas laterales: $B = 2f_{max} = 2(5) = 10\ \text{kHz}$
+
+**2.** $\dfrac{1705 - 535}{10} = 117$ canales
+
+Por eso en América las emisoras AM están separadas 10 kHz (540, 550, 560 … kHz).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="2.4" titulo="Ejercicio 2.4 — Tres anchos de banda para un mismo pulso" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Un pulso rectangular dura τ = 1 µs. Halle su ancho de banda (unilateral) según tres criterios: hasta el primer nulo, el que contiene el 90 % de la energía y el que contiene el 99 %.</p>
+  <div slot="solucion">
+
+La densidad espectral de energía es $|X(f)|^2 = (A\tau)^2\,\mathrm{sinc}^2(f\tau)$. Integrando numéricamente (MATLAB, `cumtrapz`):
+
+- **Primer nulo:** $B = 1/\tau = 1\ \text{MHz}$ (contiene el 90,28 % de la energía)
+- **90 %:** $B_{90} = 0{,}849\ \text{MHz}$
+- **99 %:** $B_{99} = 10{,}29\ \text{MHz}$
+
+**Conclusión:** para llevar el 99 % de la energía hace falta **diez veces** el ancho hasta el primer nulo, porque los lóbulos laterales del sinc decaen lentamente ($\propto 1/f^2$). Por eso en la práctica no se transmiten pulsos rectangulares, sino pulsos «suavizados» (coseno alzado) con un espectro más compacto.
+
+  </div>
+</Ejercicio>
+
+### Distorsión
+
+<Ejercicio calc="2.5" titulo="Ejercicio 2.5 — Onda cuadrada por un canal RC (distorsión lineal)" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Una onda cuadrada de ±1 V y 1 kHz pasa por un filtro RC pasabajos con $f_c = 1$ kHz, $H(f) = 1/(1 + jf/f_c)$. Halle la amplitud y la fase a la salida de los armónicos 1, 3 y 5.</p>
+  <div slot="solucion">
+
+Entrada: $b_n = \dfrac{4V}{n\pi}$. Para cada armónico: $|H| = \dfrac{1}{\sqrt{1 + (nf_0/f_c)^2}}$ y $\theta = -\arctan(nf_0/f_c)$.
+
+| n | f | $b_n$ entrada | $\lvert H\rvert$ | Salida | Fase |
+|---|---|---|---|---|---|
+| 1 | 1 kHz | 1,2732 V | 0,7071 | 0,9003 V | −45,00° |
+| 3 | 3 kHz | 0,4244 V | 0,3162 | 0,1342 V | −71,57° |
+| 5 | 5 kHz | 0,2546 V | 0,1961 | 0,0499 V | −78,69° |
+
+Los armónicos altos se atenúan mucho más y cada uno se desfasa distinto: la cuadrada sale **redondeada**. Es distorsión lineal (no aparecen frecuencias nuevas).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="2.6" titulo="Ejercicio 2.6 — Distorsión armónica total (THD)" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">A la salida de un amplificador se miden: fundamental 10 V, 2.ª armónica 0,5 V y 3.ª armónica 0,2 V. Calcule la THD en % y en dB.</p>
+  <div slot="solucion">
+
+$\text{THD} = \dfrac{\sqrt{0{,}5^2 + 0{,}2^2}}{10} = \dfrac{0{,}5385}{10} = 5{,}385\ \%$
+
+En dB: $20\log_{10}(0{,}05385) = -25{,}38\ \text{dB}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="2.7" titulo="Ejercicio 2.7 — Productos de intermodulación" basado="Tomasi y Blake, amplificadores de RF (por confirmar)">
+  <p slot="enunciado">Dos portadoras de 100,0 MHz y 100,2 MHz, de 0,1 V cada una, entran a un amplificador con $y = 10x + x^2 - 5x^3$. ¿En qué frecuencias aparecen productos de 2.º y 3.er orden y con qué nivel respecto a la fundamental?</p>
+  <div slot="solucion">
+
+**Frecuencias:**
+- 3.er orden: $2f_1 - f_2 = 99{,}8$ MHz y $2f_2 - f_1 = 100{,}4$ MHz → **dentro de la banda**, no se pueden filtrar.
+- 2.º orden: $f_2 - f_1 = 0{,}2$ MHz y $f_1 + f_2 = 200{,}2$ MHz; armónicos en 200 y 200,4 MHz → lejos, se filtran.
+
+**Niveles** (desarrollando $(A\cos\omega_1t + A\cos\omega_2t)^n$):
+- Fundamental: $a_1A + \tfrac94a_3A^3 = 1 - 0{,}01125 = 0{,}98875\ \text{V}$
+- IM3: $\tfrac34|a_3|A^3 = 0{,}00375\ \text{V}$ → $-48{,}42\ \text{dBc}$
+- IM2 ($f_2 - f_1$): $a_2A^2 = 0{,}01\ \text{V}$ → $-39{,}90\ \text{dBc}$
+
+(Comprobado con FFT en MATLAB: los mismos valores).
+
+  </div>
+</Ejercicio>
+
+### Mezcla y capacidad
+
+<Ejercicio calc="2.8" titulo="Ejercicio 2.8 — Oscilador local y frecuencia imagen" basado="Tomasi, receptores AM (por confirmar)">
+  <p slot="enunciado">Un receptor AM superheterodino con FI = 455 kHz y oscilador local por encima de la señal se sintoniza en 1000 kHz. Halle la frecuencia del oscilador local y la frecuencia imagen.</p>
+  <div slot="solucion">
+
+**1.** $f_{OL} = 1000 + 455 = 1455\ \text{kHz}$
+
+**2.** El mezclador produce $1455 - 1000 = 455$ kHz (FI) y $1455 + 1000 = 2455$ kHz (se filtra).
+
+**3. Imagen:** $f_{im} = 1000 + 2(455) = 1910\ \text{kHz}$, porque $1910 - 1455 = 455$ kHz también. Si una emisora de 1910 kHz llega al mezclador, se escucha encima de la deseada.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="2.9" titulo="Ejercicio 2.9 — Nyquist y Hartley" basado="Tomasi, comunicaciones digitales (por confirmar)">
+  <p slot="enunciado">Un canal sin ruido tiene 4 kHz de ancho de banda y se transmiten símbolos de 16 niveles. Halle la velocidad máxima de símbolos y de bits.</p>
+  <div slot="solucion">
+
+**Nyquist:** $R_s = 2B = 8000$ baudios
+
+**Hartley:** $C = 2B\log_2 M = 8000 \times 4 = 32\,000\ \text{b/s}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="2.10" titulo="Ejercicio 2.10 — Límite de Shannon de una línea telefónica" basado="Tomasi, comunicaciones digitales (por confirmar)">
+  <p slot="enunciado">Una línea telefónica tiene 3,1 kHz de ancho de banda y S/N = 30 dB. (a) ¿Cuál es su capacidad de Shannon? (b) ¿Qué S/N haría falta para 56 kb/s en el mismo ancho de banda?</p>
+  <div slot="solucion">
+
+**(a)** $S/N = 10^{3} = 1000$; $\ C = 3100\log_2(1001) = 30\,898\ \text{b/s} \approx 30{,}9\ \text{kb/s}$
+
+**(b)** $S/N = 2^{56\,000/3100} - 1 = 2{,}741\times10^5 = 54{,}38\ \text{dB}$: imposible en una línea analógica real. (Los módems de 56 kb/s lo lograban sólo en un sentido, aprovechando que la central era digital).
+
+  </div>
+</Ejercicio>
+
+## Simulador
+
+El simulador principal de este capítulo es el **laboratorio virtual de instrumentos** del capítulo 1, ahora con la mirada de la sección 2.5: elija el caso **«2. Amplificador con distorsión armónica»** y compare el osciloscopio con el analizador.
+
+<Instrumentos />
+
+Además, cada sección de la teoría tiene su propia simulación interactiva: potencia (2.3), ancho de banda (2.4), canal RC y no linealidad (2.5) y capacidad (2.7).
+
+## Laboratorio MATLAB
+
+<div class="aplicacion">
+
+**Sin instalar nada.** Ejecute el laboratorio aquí mismo: cambie los parámetros y las gráficas y la «ventana de comandos» se actualizan con los mismos cálculos del archivo `.m`. El recuadro «Parámetros» da las líneas para copiar en MATLAB u Octave.
+
+</div>
+
+#### Laboratorio 2: Potencia, ancho de banda, distorsión y capacidad de canal
+
+<LabInteractivo ids={['2-potencia', '2-anchobanda', '2-canalrc', '2-nolineal', '2-capacidad']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab02_conceptos.m" download>Descargar lab02_conceptos.m</a>
+  <a class="lab-boton" href="/guias/guia-lab02.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab02/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 2</summary>
+
+<Lab02 />
+
+</details>
+
+## Ejercicios propuestos
+
+1. Halle el valor eficaz de $v(t) = 1 + 2\cos(2\pi\cdot 500\,t)$ V. **Respuesta:** 1,732 V.
+2. Un amplificador entrega una fundamental de 5 V con armónicas de 0,3 V, 0,1 V y 0,05 V. Halle la THD. **Respuesta:** 6,403 %.
+3. Dos tonos de 900 kHz y 910 kHz entran a un amplificador no lineal. ¿Dónde caen los productos de intermodulación de 3.er orden? **Respuesta:** 890 kHz y 920 kHz.
+4. Un canal Wi-Fi de 20 MHz tiene S/N = 25 dB. Halle su capacidad de Shannon. **Respuesta:** 166,19 Mb/s.
+5. Un receptor FM con FI = 10,7 MHz y oscilador por encima se sintoniza en 98,1 MHz. Halle la frecuencia imagen. **Respuesta:** 119,5 MHz.
+6. Un canal de 6 kHz sin ruido usa símbolos de 64 niveles. Halle la velocidad máxima de bits según Hartley. **Respuesta:** 72 kb/s.
+
+## Autoevaluación
+
+<Autoevaluacion preguntas={[
+  { texto: 'Un pulso aislado de duración finita es una señal:', opciones: ['De potencia', 'De energía', 'Periódica', 'Aleatoria'], correcta: 1, explicacion: 'Su energía es finita y su potencia promedio en un tiempo infinito es cero.' },
+  { texto: 'Una señal tiene una componente DC de 3 V y un tono de 4 V de pico. Su valor eficaz es:', opciones: ['7 V', '5 V', '4,12 V', '3,54 V'], correcta: 2, explicacion: '√(3² + 4²/2) = √17 = 4,12 V: se suman las potencias, no las amplitudes.' },
+  { texto: 'El «ancho de banda ocupado» que usa la normativa contiene:', opciones: ['El 50 % de la potencia', 'El 90 % de la potencia', 'El 99 % de la potencia', 'Hasta el primer nulo'], correcta: 2, explicacion: 'Se define como el ancho que contiene el 99 % de la potencia emitida.' },
+  { texto: 'Un canal sin distorsión debe tener, en la banda de la señal:', opciones: ['Ganancia constante y fase lineal con f', 'Ganancia creciente con f', 'Fase constante', 'Ganancia cero'], correcta: 0, explicacion: 'H(f) = K·e^(−j2πft₀): todas las frecuencias se amplifican igual y llegan con el mismo retardo.' },
+  { texto: 'Los productos de intermodulación más problemáticos son los de 3.er orden porque:', opciones: ['Son los más grandes', 'Caen dentro de la banda, junto a la señal', 'Tienen frecuencia cero', 'Sólo aparecen en AM'], correcta: 1, explicacion: '2f₁ − f₂ y 2f₂ − f₁ están muy cerca de f₁ y f₂ y no se pueden filtrar.' },
+  { texto: 'En un superheterodino con FI = 455 kHz y oscilador por encima, sintonizado en 700 kHz, la imagen está en:', opciones: ['245 kHz', '1155 kHz', '1610 kHz', '1855 kHz'], correcta: 2, explicacion: 'f_im = f_RF + 2·FI = 700 + 910 = 1610 kHz.' },
+  { texto: 'Según Shannon, si se duplica el ancho de banda (con la misma S/N), la capacidad:', opciones: ['No cambia', 'Se duplica', 'Aumenta 3 dB', 'Se reduce a la mitad'], correcta: 1, explicacion: 'C = B·log₂(1 + S/N) es proporcional a B (si la S/N se mantiene).' },
+  { texto: 'Una señal OFDM con PAPR alta obliga a:', opciones: ['Usar menos ancho de banda', 'Usar un amplificador con margen sobre la potencia media', 'Bajar la frecuencia', 'Usar modulación AM'], correcta: 1, explicacion: 'Los picos son mucho mayores que la media; si el amplificador satura, aparece distorsión no lineal.' },
+]} />

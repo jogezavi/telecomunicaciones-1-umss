@@ -1,0 +1,105 @@
+---
+// Animación: un fasor (número complejo) que gira y genera la señal coseno.
+// Opción: sumar un segundo fasor (ejercicio 1.2) para ver que la suma también gira.
+---
+<div class="simulador" data-anim-fasor>
+  <p class="sim-titulo">Animación: el fasor giratorio</p>
+  <div class="sim-controles">
+    <button type="button" class="sim-boton" data-play>Pausar</button>
+    <label class="en-linea"><input type="checkbox" data-dos /> Sumar un segundo fasor (ejercicio 1.2)</label>
+    <label><span>Velocidad</span><input type="range" min="0.2" max="2" step="0.1" value="1" data-vel aria-label="Velocidad de giro" /></label>
+  </div>
+  <canvas class="sim-lienzo" role="img"
+    aria-label="Un vector gira en el plano complejo; su proyección sobre el eje real dibuja una señal coseno en el tiempo"></canvas>
+  <p class="sim-dato" data-info></p>
+</div>
+
+<script>
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-anim-fasor]')) {
+    const lienzo = raiz.querySelector('canvas')!;
+    const ctx = lienzo.getContext('2d')!;
+    const play = raiz.querySelector<HTMLButtonElement>('[data-play]')!;
+    const dos = raiz.querySelector<HTMLInputElement>('[data-dos]')!;
+    const vel = raiz.querySelector<HTMLInputElement>('[data-vel]')!;
+    const info = raiz.querySelector('[data-info]')!;
+    const rad = Math.PI / 180;
+    let fase = 0, corriendo = true, ultimo = performance.now();
+    const historia: { v1: number; vt: number }[] = [];
+    const AZUL = '#0c3c78', ROJO = '#a6192e', GRIS = '#9aa1ab', VERDE = '#1e6b2f';
+
+    const flecha = (x0: number, y0: number, x1: number, y1: number, color: string, ancho = 3) => {
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = ancho;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      const a = Math.atan2(y1 - y0, x1 - x0);
+      ctx.beginPath(); ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - 11 * Math.cos(a - 0.4), y1 - 11 * Math.sin(a - 0.4));
+      ctx.lineTo(x1 - 11 * Math.cos(a + 0.4), y1 - 11 * Math.sin(a + 0.4)); ctx.fill();
+    };
+
+    const dibujar = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const W = lienzo.clientWidth, H = lienzo.clientHeight;
+      if (lienzo.width !== W * dpr) { lienzo.width = W * dpr; lienzo.height = H * dpr; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '13px system-ui, sans-serif';
+      const conDos = dos.checked;
+      const Vmax = conDos ? 12 : 10;
+      const R = Math.min(H * 0.4, W * 0.18);
+      const cx = R + 30, cy = H / 2, esc = R / Vmax;
+
+      // Plano complejo
+      ctx.strokeStyle = '#d0d4da'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, 10 * esc, 0, 2 * Math.PI); ctx.stroke();
+      ctx.strokeStyle = GRIS;
+      ctx.beginPath(); ctx.moveTo(cx - R - 15, cy); ctx.lineTo(cx + R + 15, cy); ctx.moveTo(cx, cy - R - 15); ctx.lineTo(cx, cy + R + 15); ctx.stroke();
+      ctx.fillStyle = '#545a62'; ctx.fillText('Re', cx + R + 2, cy - 6); ctx.fillText('Im', cx + 6, cy - R - 4);
+
+      const p1 = { m: 10, a: 30 * rad }, p2 = { m: 5, a: -60 * rad };
+      const z1 = { x: p1.m * Math.cos(fase + p1.a), y: p1.m * Math.sin(fase + p1.a) };
+      const z2 = { x: p2.m * Math.cos(fase + p2.a), y: p2.m * Math.sin(fase + p2.a) };
+      flecha(cx, cy, cx + z1.x * esc, cy - z1.y * esc, AZUL);
+      let zt = z1;
+      if (conDos) {
+        flecha(cx + z1.x * esc, cy - z1.y * esc, cx + (z1.x + z2.x) * esc, cy - (z1.y + z2.y) * esc, VERDE);
+        zt = { x: z1.x + z2.x, y: z1.y + z2.y };
+        flecha(cx, cy, cx + zt.x * esc, cy - zt.y * esc, ROJO, 2);
+      }
+      // Proyección sobre el eje real = valor instantáneo v(t)
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = GRIS; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx + zt.x * esc, cy - zt.y * esc); ctx.lineTo(cx + zt.x * esc, cy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = ROJO; ctx.beginPath(); ctx.arc(cx + zt.x * esc, cy, 5, 0, 2 * Math.PI); ctx.fill();
+
+      // Señal en el tiempo (el tiempo avanza hacia la derecha)
+      historia.unshift({ v1: z1.x, vt: zt.x });
+      const x0 = cx + R + 50, ancho = W - x0 - 10;
+      if (historia.length > ancho) historia.length = Math.floor(ancho);
+      ctx.strokeStyle = GRIS;
+      ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(W - 5, cy); ctx.moveTo(x0, cy - R - 15); ctx.lineTo(x0, cy + R + 15); ctx.stroke();
+      ctx.fillStyle = '#545a62'; ctx.fillText('v(t) = Re{ V·e^{jωt} }', x0 + 6, cy - R - 2); ctx.fillText('t →', W - 30, cy - 6);
+      const trazo = (clave: 'v1' | 'vt', color: string, anchoL: number) => {
+        ctx.strokeStyle = color; ctx.lineWidth = anchoL; ctx.beginPath();
+        historia.forEach((h, i) => { const y = cy - h[clave] * esc; i ? ctx.lineTo(x0 + i, y) : ctx.moveTo(x0 + i, y); });
+        ctx.stroke();
+      };
+      if (conDos) trazo('v1', '#9db3d3', 1.5);
+      trazo('vt', conDos ? ROJO : AZUL, 2.5);
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = GRIS; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx + zt.x * esc, cy); ctx.lineTo(x0, cy - zt.x * esc); ctx.stroke(); ctx.setLineDash([]);
+
+      info.textContent = conDos
+        ? 'Azul: 10∠30°. Verde: 5∠−60° (se coloca en la punta del azul). Rojo: la suma 11,18∠3,43°, que gira a la misma velocidad: sumar señales de igual frecuencia es sumar fasores.'
+        : 'El vector de longitud 10 gira a velocidad ω. Su sombra sobre el eje real (punto rojo) sube y baja: eso es la señal v(t) = 10·cos(ωt + 30°) que vería un osciloscopio.';
+    };
+
+    const paso = (ahora: number) => {
+      const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora;
+      if (corriendo) fase += 2 * Math.PI * 0.35 * Number(vel.value) * dt;
+      dibujar();
+      requestAnimationFrame(paso);
+    };
+    play.addEventListener('click', () => { corriendo = !corriendo; play.textContent = corriendo ? 'Pausar' : 'Continuar'; });
+    dos.addEventListener('change', () => { historia.length = 0; });
+    requestAnimationFrame(paso);
+  }
+</script>

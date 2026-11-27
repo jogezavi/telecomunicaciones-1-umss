@@ -1,0 +1,45 @@
+export const meta = { numero: '5B', capitulo: '5-aplicaciones', titulo: 'Medios no guiados: enlace de radio y satélites (Tupak Katari y Starlink)', archivo: 'lab05b_inalambrico.m' };
+
+### Objetivos
+
+1. Calcular el presupuesto de un enlace de radio y su distancia máxima.
+2. Ver el efecto del **ruido, la interferencia y el desvanecimiento** en un enlace digital (constelación BPSK).
+3. Comparar la latencia y la pérdida de un satélite geoestacionario (TKSat-1) y uno de órbita baja (Starlink), y calcular el apuntamiento al TKSat-1 desde Bolivia.
+
+### Materiales
+
+- MATLAB (sin toolboxes adicionales), GNU Octave o MATLAB Online.
+- Archivo `lab05b_inalambrico.m`.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 5 → Laboratorio MATLAB).
+
+### Procedimiento
+
+1. Ejecute con los valores por defecto y compare con la tabla de resultados esperados.
+2. **Parte 1.** Duplique la distancia y luego la frecuencia: ¿cuántos dB cambia la potencia recibida? Ponga 20 dB de lluvia.
+3. **Parte 2.** Baje la S/N a 3 dB; luego deje S/N = 15 dB y baje la S/I a 6 dB; por último active el desvanecimiento Rayleigh.
+4. **Parte 3.** Cambie `h_km` a 480, 8062 y 35 786. Calcule el apuntamiento al TKSat-1 desde su ciudad (latitud y longitud).
+
+### Resultados esperados (con los valores por defecto)
+
+| Parte | Magnitud | Valor esperado |
+|---|---|---|
+| 1 | FSPL (40 km, 7 GHz); potencia recibida; margen | 141,38 dB · −58,38 dBm · 21,62 dB |
+| 1 | Distancia máxima | 481,8 km (sin considerar la curvatura de la Tierra) |
+| 2 | BER teórica con S/N = 10 dB | 7,83 × 10⁻⁴ (la medida varía) |
+| 3 | Ida y vuelta mínima: Starlink 550 km / GEO | 7,34 ms / 477,48 ms |
+| 3 | FSPL a 12 GHz: 550 km / 35 786 km | 168,83 dB / 205,10 dB |
+| 3 | TKSat-1 desde Cochabamba | 36 598 km · elevación 58,41° · 205,29 dB |
+
+![Parte 1: potencia recibida en función de la distancia](/laboratorios/img/lab05b_fig1.png)
+
+![Parte 2: constelación BPSK con ruido](/laboratorios/img/lab05b_fig2.png)
+
+![Parte 3: latencia y pérdida según la altura del satélite](/laboratorios/img/lab05b_fig3.png)
+
+### Preguntas para el informe
+
+1. ¿Cuántos dB se pierden cada vez que se duplica la distancia? ¿Y la frecuencia?
+2. Con desvanecimiento Rayleigh, ¿por qué aparecen errores aunque la S/N promedio sea alta?
+3. ¿Por qué una videollamada por un satélite GEO tiene un retardo notorio y por Starlink no?
+4. ¿Por qué la antena de TV satelital apunta fija y la de Starlink debe seguir a los satélites?
+5. El TKSat-1 compensa sus ~36 dB más de pérdida con potencia y con antenas parabólicas de alta ganancia. Calcule qué diámetro de plato daría 36 dB más que una antena de 0 dBi a 12 GHz.

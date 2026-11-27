@@ -1,0 +1,159 @@
+/* Sistema de diseño: colores, letras y espacios del sitio */
+:root {
+  --azul: #0c3c78;
+  --azul-claro: #e6eef8;
+  --rojo: #a6192e;
+  --texto: #1f2328;
+  --texto-suave: #545a62;
+  --fondo: #ffffff;
+  --fondo-suave: #f4f5f7;
+  --borde: #d0d4da;
+  --radio: 10px;
+  --ancho: 1100px;
+  --letra: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --tam: 18px;
+}
+
+* { box-sizing: border-box; }
+html { font-size: var(--tam); }
+body {
+  margin: 0;
+  font-family: var(--letra);
+  color: var(--texto);
+  background: var(--fondo);
+  line-height: 1.65;
+}
+a { color: var(--azul); }
+:focus-visible { outline: 3px solid var(--rojo); outline-offset: 2px; }
+
+/* Encabezado institucional */
+.encabezado { background: var(--azul); color: #fff; }
+.encabezado .franja { height: 6px; background: var(--rojo); }
+.contenedor { max-width: var(--ancho); margin: 0 auto; padding: 0 1.25rem; }
+.encabezado .inst { margin: 0; padding-top: 1.1rem; font-size: 0.85rem; opacity: 0.95; }
+.encabezado h1 { margin: 0.2rem 0 0.2rem; font-size: 2rem; font-weight: 600; }
+.encabezado .docente { margin: 0; padding-bottom: 1.1rem; font-size: 1rem; }
+
+/* Barra superior dentro de un capítulo */
+.barra { background: var(--azul); color: #fff; position: sticky; top: 0; z-index: 10; }
+.barra .contenedor { display: flex; align-items: center; gap: 0.75rem; min-height: 3rem; flex-wrap: wrap; }
+.barra a.inicio { color: #fff; text-decoration: none; font-weight: 600; margin-right: auto; }
+.barra nav { display: flex; gap: 0.25rem; }
+.barra nav a {
+  color: #fff; text-decoration: none; padding: 0.15rem 0.6rem; border-radius: 6px;
+  border: 1px solid transparent;
+}
+.barra nav a[aria-current='page'] { background: var(--rojo); }
+.barra nav a:hover { border-color: #fff; }
+.boton-pres {
+  background: transparent; color: #fff; border: 1px solid #fff; border-radius: 6px;
+  padding: 0.2rem 0.7rem; font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+
+/* Portada: tarjetas de capítulos */
+.tarjetas {
+  display: grid; gap: 1rem; margin: 2rem 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+.tarjeta {
+  display: block; text-decoration: none; color: var(--texto);
+  border: 1px solid var(--borde); border-top: 5px solid var(--azul);
+  border-radius: var(--radio); padding: 1.1rem 1.25rem; background: var(--fondo);
+}
+.tarjeta:hover { border-top-color: var(--rojo); background: var(--azul-claro); }
+.tarjeta .num { color: var(--rojo); font-weight: 700; font-size: 0.9rem; }
+.tarjeta h2 { margin: 0.2rem 0 0.4rem; font-size: 1.25rem; color: var(--azul); }
+.tarjeta p { margin: 0; color: var(--texto-suave); font-size: 0.9rem; }
+.referencias { color: var(--texto-suave); font-size: 0.85rem; border-top: 1px solid var(--borde); padding: 1rem 0 2rem; }
+
+/* Página de capítulo */
+.cap-titulo { margin: 1.5rem 0 0.25rem; color: var(--azul); font-size: 2rem; }
+.cap-ref { color: var(--texto-suave); font-size: 0.85rem; margin: 0 0 1rem; }
+.indice { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.indice a {
+  display: inline-block; font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px;
+  background: var(--fondo-suave); border: 1px solid var(--borde); text-decoration: none;
+}
+.contenido h2 {
+  color: var(--azul); border-left: 5px solid var(--rojo); padding-left: 0.6rem;
+  margin-top: 2.2rem; scroll-margin-top: 4rem;
+}
+.contenido .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.4rem 0; }
+.pendiente {
+  background: var(--fondo-suave); border: 1px dashed var(--borde); border-radius: var(--radio);
+  padding: 0.8rem 1rem; color: var(--texto-suave);
+}
+.pie { margin-top: 3rem; padding: 1.25rem 0; border-top: 1px solid var(--borde); color: var(--texto-suave); font-size: 0.8rem; }
+
+/* Ejercicio con botón "Ver solución" */
+.ejercicio { border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem 1.25rem; margin: 1rem 0; }
+.ejercicio h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.ejercicio .basado { font-size: 0.8rem; color: var(--texto-suave); }
+.ejercicio details summary {
+  display: inline-block; cursor: pointer; margin-top: 0.5rem; padding: 0.25rem 0.8rem;
+  border: 1px solid var(--azul); border-radius: 6px; color: var(--azul); font-weight: 600;
+}
+.ejercicio details[open] summary { background: var(--azul); color: #fff; }
+.ejercicio .solucion { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--borde); }
+
+/* Tablas, imágenes y botones del laboratorio */
+.contenido table { border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; display: block; overflow-x: auto; }
+.contenido th, .contenido td { border: 1px solid var(--borde); padding: 0.3rem 0.7rem; text-align: left; }
+.contenido th { background: var(--azul-claro); color: var(--azul); }
+.contenido img { max-width: 100%; height: auto; border: 1px solid var(--borde); border-radius: 6px; margin: 0.5rem 0; }
+.contenido h3 { color: var(--azul); margin-top: 1.6rem; }
+.lab-botones { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.lab-boton {
+  display: inline-block; padding: 0.4rem 1rem; border-radius: 6px; background: var(--azul); color: #fff;
+  text-decoration: none; font-weight: 600; font-size: 0.9rem;
+}
+.lab-boton.secundario { background: transparent; color: var(--azul); border: 1px solid var(--azul); }
+
+.lab-detalle { border: 1px solid var(--borde); border-radius: var(--radio); padding: 0.5rem 1rem; margin: 0.8rem 0 1.5rem; }
+.lab-detalle > summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+.contenido h4 { color: var(--azul); font-size: 1.1rem; margin: 1.8rem 0 0.6rem; }
+
+/* Simuladores y animaciones */
+.simulador { border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem; margin: 1rem 0; }
+.sim-titulo { margin: 0 0 0.6rem; font-weight: 700; color: var(--azul); }
+.sim-controles { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; }
+.sim-controles label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; }
+.sim-controles label.en-linea { flex-direction: row; align-items: center; gap: 0.4rem; }
+.sim-controles input[type=range] { width: 220px; }
+.sim-controles select { font: inherit; padding: 0.2rem; }
+.sim-boton {
+  font: inherit; font-size: 0.9rem; padding: 0.3rem 0.9rem; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--azul); background: var(--azul); color: #fff;
+}
+.sim-boton.secundario { background: transparent; color: var(--azul); }
+.sim-graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 0.5rem; }
+.sim-grafica { height: var(--alto, 320px); }
+.sim-dato { font-size: 0.9rem; color: var(--texto-suave); margin: 0.5rem 0 0; }
+canvas.sim-lienzo { width: 100%; height: 340px; display: block; }
+
+/* Cuadro «¿Para qué sirve en telecomunicaciones?» */
+.aplicacion {
+  border-left: 5px solid #1e6b2f; background: #eef7f0; padding: 0.7rem 1rem; margin: 1rem 0;
+  border-radius: 0;
+}
+.aplicacion > :first-child { margin-top: 0; }
+.aplicacion > :last-child { margin-bottom: 0; }
+.aplicacion strong:first-child { color: #1e6b2f; }
+
+/* Comparación de instrumentos */
+.medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0.8rem; margin-top: 0.8rem; }
+.medidas > div { border: 1px solid var(--borde); border-radius: var(--radio); padding: 0.6rem 0.9rem; font-size: 0.9rem; }
+.medidas h4 { margin: 0 0 0.3rem; color: var(--azul); }
+.medidas ul { margin: 0.2rem 0; padding-left: 1.2rem; }
+.medidas .no { color: var(--rojo); }
+.medidas .si { color: #1e6b2f; }
+
+/* Modo presentación: letra grande para el proyector */
+html.presentacion { --tam: 24px; --ancho: 1500px; }
+html.presentacion .indice, html.presentacion .pie { display: none; }
+
+@media (max-width: 600px) {
+  :root { --tam: 16px; }
+  .encabezado h1, .cap-titulo { font-size: 1.5rem; }
+  .barra nav a { padding: 0.15rem 0.45rem; }
+}

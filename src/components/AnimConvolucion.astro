@@ -1,0 +1,71 @@
+---
+// Animación de la convolución: un pulso (bit) atraviesa un canal RC.
+// h(t−λ) se desliza sobre x(λ); el área del producto es la salida y(t).
+---
+<div class="simulador" data-anim-conv>
+  <p class="sim-titulo">Animación: convolución de un bit con un canal RC</p>
+  <div class="sim-controles">
+    <button type="button" class="sim-boton" data-play>Pausar</button>
+    <label><span>Constante de tiempo RC: <strong data-rc-out>0,50</strong> µs</span>
+      <input type="range" min="0.25" max="1.5" step="0.05" value="0.5" data-rc aria-label="Constante de tiempo RC en microsegundos" />
+    </label>
+  </div>
+  <div class="sim-graficas" style="--alto: 380px">
+    <div class="sim-grafica" data-arriba></div>
+    <div class="sim-grafica" data-abajo></div>
+  </div>
+  <p class="sim-dato" data-info></p>
+</div>
+
+<script>
+  import Plotly from 'plotly.js-basic-dist-min';
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-anim-conv]')) {
+    const rcIn = raiz.querySelector<HTMLInputElement>('[data-rc]')!;
+    const play = raiz.querySelector<HTMLButtonElement>('[data-play]')!;
+    const divA = raiz.querySelector<HTMLDivElement>('[data-arriba]')!;
+    const divB = raiz.querySelector<HTMLDivElement>('[data-abajo]')!;
+    const T = 1;                                       // ancho del bit [µs]
+    const L = Array.from({ length: 501 }, (_, i) => -1 + i * 0.01); // eje λ y t: −1 a 4 µs
+    const salida = (t: number, RC: number) =>
+      t < 0 ? 0 : t <= T ? 1 - Math.exp(-t / RC) : (1 - Math.exp(-T / RC)) * Math.exp(-(t - T) / RC);
+    const capa = { margin: { l: 50, r: 10, t: 35, b: 90 }, font: { size: 13 }, legend: { orientation: 'h' as const, y: -0.4 } };
+    const cfg = { displayModeBar: false, responsive: true };
+    let t = -0.5, corriendo = true;
+
+    const dibujar = () => {
+      const RC = Number(rcIn.value);
+      raiz.querySelector('[data-rc-out]')!.textContent = RC.toLocaleString('es', { minimumFractionDigits: 2 });
+      const x = L.map((l) => (l >= 0 && l <= T ? 1 : 0));
+      const h = L.map((l) => (t - l >= 0 ? Math.exp(-(t - l) / RC) / RC : 0));
+      const prod = L.map((_, i) => x[i] * h[i]);
+      const ymax = Math.max(1.3, 1.1 / RC);
+      Plotly.react(divA, [
+        { x: L, y: x, name: 'x(λ): bit de entrada', line: { color: '#0c3c78', width: 2 } },
+        { x: L, y: h, name: 'h(t−λ): canal invertido y desplazado', line: { color: '#a6192e', width: 2 } },
+        { x: L, y: prod, name: 'producto (área = y(t))', fill: 'tozeroy', line: { color: 'rgba(30,107,47,0.6)', width: 1 }, fillcolor: 'rgba(30,107,47,0.3)' },
+      ], { ...capa, title: { text: `Paso 1: deslizar y multiplicar (t = ${t.toFixed(2)} µs)` },
+           xaxis: { title: { text: 'λ [µs]' }, range: [-1, 4] }, yaxis: { range: [0, ymax] },
+           shapes: [{ type: 'line', x0: t, x1: t, y0: 0, y1: ymax, line: { color: '#a6192e', dash: 'dot', width: 1 } }] }, cfg);
+      const hechos = L.filter((l) => l <= t);
+      Plotly.react(divB, [
+        { x: L, y: x, name: 'Entrada x(t)', line: { color: '#9db3d3', dash: 'dot', width: 2 } },
+        { x: hechos, y: hechos.map((v) => salida(v, RC)), name: 'Salida y(t) = x(t) * h(t)', line: { color: '#1e6b2f', width: 3 } },
+        { x: [t], y: [salida(t, RC)], mode: 'markers', marker: { color: '#1e6b2f', size: 10 }, showlegend: false },
+      ], { ...capa, title: { text: 'Paso 2: el área se convierte en la salida' },
+           xaxis: { title: { text: 't [µs]' }, range: [-1, 4] }, yaxis: { range: [0, 1.2] },
+           shapes: [{ type: 'rect', x0: 1, x1: 2, y0: 0, y1: 1.2, fillcolor: 'rgba(166,25,46,0.06)', line: { width: 0 } }],
+           annotations: [{ x: 1.5, y: 1.12, text: 'intervalo del bit siguiente', showarrow: false, font: { size: 11, color: '#a6192e' } }] }, cfg);
+      const resto = salida(2 * T, RC);
+      raiz.querySelector('[data-info]')!.textContent =
+        `Canal con fc = 1/(2πRC) = ${(1000 / (2 * Math.PI * RC)).toFixed(0)} kHz. Al final del bit la salida llega a ${salida(T, RC).toFixed(3)} V; ` +
+        `cuando empieza el bit siguiente aún quedan ${resto.toFixed(3)} V del bit anterior: eso es interferencia entre símbolos (ISI). Aumente RC (menos ancho de banda) y observe.`;
+    };
+
+    const ciclo = () => { if (corriendo) { t += 0.03; if (t > 3.8) t = -0.5; dibujar(); } };
+    window.setInterval(ciclo, 60);
+    play.addEventListener('click', () => { corriendo = !corriendo; play.textContent = corriendo ? 'Pausar' : 'Continuar'; });
+    rcIn.addEventListener('input', dibujar);
+    dibujar();
+  }
+</script>

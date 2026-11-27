@@ -1,0 +1,423 @@
+---
+numero: 5
+titulo: "Medios de transmisión y aplicaciones"
+resumen: "Espectro electromagnético, par trenzado, coaxial y fibra óptica, radio y antenas, satélites: Tupak Katari contra Starlink."
+referencias: "Tomasi y Blake, capítulos de medios de transmisión, antenas y satélites (por confirmar)"
+---
+
+import Ejercicio from '../../components/Ejercicio.astro';
+import LabInteractivo from '../../components/LabInteractivo.astro';
+import EspectroEM from '../../components/EspectroEM.astro';
+import MedioAnimado from '../../components/MedioAnimado.astro';
+import AntenasAnimadas from '../../components/AntenasAnimadas.astro';
+import OrbitasSatelites from '../../components/OrbitasSatelites.astro';
+import Instrumentos from '../../components/Instrumentos.astro';
+import Autoevaluacion from '../../components/Autoevaluacion.astro';
+import Lab05a from '../../laboratorios/lab05a.mdx';
+import Lab05b from '../../laboratorios/lab05b.mdx';
+
+## Objetivos
+
+Al terminar este capítulo, el estudiante será capaz de:
+
+1. Ubicar en el espectro electromagnético los servicios de telecomunicaciones y calcular la longitud de onda.
+2. Explicar cómo funcionan el par trenzado, el cable coaxial y la fibra óptica, y comparar su atenuación, ancho de banda e inmunidad al ruido.
+3. Calcular la atenuación y el presupuesto de potencia de un enlace guiado (cobre y fibra).
+4. Describir la propagación por radio y calcular la pérdida en espacio libre y el presupuesto de un enlace inalámbrico.
+5. Reconocer los tipos de antena, desde el dipolo hasta los arreglos de fase, y calcular su ganancia.
+6. Comparar los satélites geoestacionarios (Tupak Katari) y los de órbita baja (Starlink) en latencia, pérdida y servicios.
+
+## Teoría
+
+### 5.1 El espectro electromagnético
+
+Toda señal de telecomunicaciones viaja como **onda electromagnética**, ya sea guiada por un cable o una fibra, o libre por el aire. Su longitud de onda es:
+
+$$
+\lambda = \frac{c}{f}, \qquad c \approx 3\times10^8\ \text{m/s}\ (\text{en el vacío})
+$$
+
+Mueva la frecuencia y vea qué servicios usan cada banda, cuánto mide la onda y cómo cambia:
+
+<EspectroEM />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** La frecuencia decide casi todo: el **tamaño de la antena** (≈ λ/2), cómo se **propaga** la señal (siguiendo la Tierra, rebotando en la ionosfera o en línea de vista) y cuánta **información** cabe (más frecuencia → más ancho de banda disponible). En Bolivia la ATT administra el espectro y asigna cada banda a un servicio.
+
+</div>
+
+### 5.2 Medios guiados
+
+En un medio guiado la onda viaja confinada en un cable o una fibra.
+
+#### 5.2.1 Par trenzado
+
+Dos conductores de cobre aislados y trenzados entre sí. La señal se transmite en **modo diferencial**: un cable lleva $+v$ y el otro $-v$, y el receptor resta. El ruido externo afecta por igual a los dos (gracias al trenzado) y se **cancela** al restar.
+
+<MedioAnimado tipo="par" />
+
+| Categoría | Ancho de banda | Uso típico |
+|---|---|---|
+| Cat 5e | 100 MHz | Ethernet 1 Gb/s |
+| Cat 6 | 250 MHz | Ethernet 1 Gb/s (10 Gb/s en tramos cortos) |
+| Cat 6A | 500 MHz | Ethernet 10 Gb/s hasta 100 m |
+| Par telefónico | ~1 MHz (ADSL) | Telefonía fija, ADSL |
+
+#### 5.2.2 Cable coaxial
+
+Un conductor central rodeado por un dieléctrico y una malla (blindaje). Los campos quedan **encerrados** entre ambos conductores: casi no irradia y casi no recibe interferencia. Impedancias típicas: **75 Ω** (TV, cable-módem: RG-6) y **50 Ω** (radio, instrumentos: RG-58, RG-213).
+
+<MedioAnimado tipo="coax" />
+
+#### 5.2.3 Fibra óptica
+
+Un **núcleo** de vidrio con índice de refracción $n_1$ rodeado por un **revestimiento** con $n_2 < n_1$. La luz queda atrapada por **reflexión total interna** si incide con un ángulo mayor que el crítico:
+
+$$
+\theta_c = \arcsin\frac{n_2}{n_1}, \qquad AN = \sqrt{n_1^2 - n_2^2} = \sin\theta_{aceptación}
+$$
+
+- **Multimodo** (núcleo de 50 o 62,5 µm): muchos caminos; los rayos inclinados llegan tarde (**dispersión modal**) y el pulso se ensancha: $\Delta t \approx \dfrac{Ln_1}{c}\left(\dfrac{n_1}{n_2} - 1\right)$. Para distancias cortas (edificios, centros de datos).
+- **Monomodo** (núcleo de ~9 µm): un solo camino, sin dispersión modal. Para largas distancias: troncales nacionales, cables submarinos y la fibra hasta el hogar (FTTH).
+- **Ventanas de trabajo:** 850 nm (multimodo), 1310 nm y **1550 nm** (la de menor atenuación: ≈ 0,22 dB/km en cable G.652.D).
+
+<MedioAnimado tipo="fibra" />
+
+#### 5.2.4 Comparación de los medios guiados
+
+| | Par trenzado (Cat 6) | Coaxial (RG-6) | Fibra monomodo |
+|---|---|---|---|
+| Atenuación a 100 MHz | ≈ 19,8 dB/100 m | ≈ 6,6 dB/100 m | 0,22 dB/**km** (no depende de la señal) |
+| Ancho de banda | 250 MHz (100 m) | ~1 GHz | Muchos THz |
+| Inmunidad al ruido | Buena (trenzado + diferencial) | Muy buena (blindaje) | Total (luz, no le afectan campos eléctricos) |
+| Distancia típica | 100 m | Cientos de metros | Decenas a cientos de km sin repetir |
+| Costo e instalación | El más barato | Medio | Más caro de empalmar, muy económico por bit |
+
+Simule los tres medios con **atenuación, distorsión, ruido e interferencia** (la «ventana de comandos» y las gráficas son las mismas del laboratorio 5A en MATLAB):
+
+<LabInteractivo ids={['5a-atenuacion', '5a-enlace', '5a-fibra']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** El **par trenzado** está en toda red de oficina (Ethernet) y en la última milla telefónica; el **coaxial** en la TV por cable, los cable-módems y las bajadas de antena; la **fibra** es la columna vertebral de internet: los cables submarinos que conectan continentes, las troncales que unen las ciudades de Bolivia y la fibra hasta el hogar. La gran mayoría del tráfico internacional de internet viaja por cables submarinos de fibra, no por satélite.
+
+</div>
+
+### 5.3 Medios no guiados: propagación por radio
+
+Sin cable, la onda se propaga por el aire o el vacío. Según la frecuencia:
+
+| Modo | Bandas | Cómo viaja | Ejemplo |
+|---|---|---|---|
+| **Onda de tierra** | VLF, LF, MF | Sigue la curvatura de la Tierra | Radio AM de día |
+| **Onda ionosférica** | HF (3–30 MHz) | Rebota en la ionosfera (de noche, más) | Onda corta, radioaficionados |
+| **Línea de vista** | VHF en adelante | En línea recta; limitada por el horizonte | FM, TV, celular, microondas, satélites |
+
+**Pérdida en espacio libre** (la energía se reparte sobre una esfera cada vez más grande):
+
+$$
+FSPL\ [\text{dB}] = 32{,}44 + 20\log_{10}d_{\,km} + 20\log_{10}f_{\,MHz}
+$$
+
+**Presupuesto de enlace:** $P_r = P_t + G_t + G_r - FSPL - L_{cables} - L_{lluvia} - \cdots$, y el **margen** es $P_r - S_{min}$ (sensibilidad, capítulo 3).
+
+Otros efectos del canal inalámbrico:
+
+- **Lluvia y gases:** importantes por encima de ~10 GHz (bandas Ku y Ka de los satélites).
+- **Multitrayecto y desvanecimiento:** la señal llega por varios caminos y se suma o se cancela (capítulo 1, canal con eco).
+- **Interferencia:** de otros transmisores en la misma frecuencia o en canales vecinos.
+- **Ruido:** térmico, atmosférico e industrial (capítulo 3).
+
+<LabInteractivo ids={['5b-presupuesto', '5b-canal']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Con el presupuesto de enlace se diseñan los **radioenlaces de microondas** que unen torres en el altiplano y los valles, la cobertura de una radioemisora o de una celda de telefonía, y los enlaces satelitales. La lluvia explica por qué la TV satelital en banda Ku se corta en una tormenta fuerte, y el multitrayecto por qué el celular cambia de calidad al moverse unos pocos metros.
+
+</div>
+
+### 5.4 Antenas
+
+Una antena convierte la corriente del cable en ondas (y al revés). Sus parámetros principales:
+
+- **Diagrama de radiación:** cómo reparte la potencia en las direcciones.
+- **Ganancia** (dBi): cuánto concentra la potencia respecto de una antena isótropa ideal. Para una parabólica: $G = \eta\left(\dfrac{\pi D}{\lambda}\right)^2$.
+- **Ancho de haz:** ángulo del lóbulo principal; para una parabólica, $\approx 70\lambda/D$ grados.
+- **Polarización** (vertical, horizontal, circular), **impedancia** (50 o 75 Ω) y **ancho de banda**.
+
+Recorra los seis tipos, desde el dipolo hasta el arreglo de fase de 5G y Starlink:
+
+<AntenasAnimadas />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Las antenas evolucionaron de varillas fijas a **arreglos de fase inteligentes**: en 5G (Massive MIMO) cada estación base forma un haz distinto para cada usuario, y el terminal de Starlink sigue electrónicamente a satélites que cruzan el cielo en pocos minutos. Las antenas de parche (patch), planas y baratas, están en cada celular y son los «ladrillos» de esos arreglos.
+
+</div>
+
+### 5.5 Comunicaciones por satélite: Tupak Katari contra Starlink
+
+Un satélite de comunicaciones es un **repetidor en el cielo**: recibe la señal (enlace de subida), la amplifica, le cambia la frecuencia con un mezclador (capítulo 4) y la retransmite (enlace de bajada). Según su altura:
+
+| Órbita | Altura | Período | Ventaja | Desventaja |
+|---|---|---|---|---|
+| **GEO** (geoestacionaria) | 35 786 km | 24 h: parece fijo | Un satélite cubre un continente; antena fija | Latencia alta (≥ 477 ms ida y vuelta); 36 dB más de pérdida |
+| **MEO** | 2000–35 786 km | Horas | GPS, constelaciones intermedias | Hay que seguirlos |
+| **LEO** (órbita baja) | 300–2000 km | ~90–100 min | Latencia baja, menos pérdida | Se necesitan miles de satélites y antenas que los sigan |
+
+<OrbitasSatelites />
+
+| | **Tupak Katari (TKSat-1)** | **Starlink** |
+|---|---|---|
+| Operador | Agencia Boliviana Espacial (ABE) | SpaceX |
+| Órbita | Geoestacionaria, 35 786 km, posición 87,2° Oeste | Órbita baja, capa principal ~550 km (se baja a ~480 km durante 2026) |
+| Número de satélites | 1 | Miles (la FCC autorizó 15 000 de segunda generación en enero de 2026) |
+| Bandas | C, Ku (FSS y BSS) y Ka; 30 transpondedores (26 Ku, 2 C, 2 Ka) | Ku y Ka |
+| Lanzamiento y vida útil | 20 de diciembre de 2013 (Xichang, China); plataforma DFH-4; 15 años de diseño | Despliegue continuo desde 2019 |
+| Latencia ida y vuelta mínima (física) | 477 ms (+ procesamiento) | ~7 ms (+ procesamiento y red) |
+| Latencia y velocidad medidas | Dependen del servicio y del plan contratado | Mediana EE. UU. 2025 (Ookla): 117,7 Mb/s de bajada, 16,9 Mb/s de subida; latencia mediana ≈ 45 ms (1.er trimestre de 2025) |
+| Antena del usuario | Parabólica fija, apuntada una vez | Arreglo de fase plano que sigue a los satélites |
+| En Bolivia | TV satelital directa al hogar (Ku BSS) y telecomunicaciones (Ku FSS, C, Ka) | Licencia experimental de la ATT desde el 2 de febrero de 2026; ≈ 40 000 conexiones en mayo de 2026 |
+
+Calcule la latencia, la pérdida y el apuntamiento al TKSat-1 desde cualquier punto de Bolivia:
+
+<LabInteractivo ids={['5b-satelites']} />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Los dos sistemas se complementan. Un **GEO** como el Tupak Katari cubre todo el país con un solo satélite y antenas fijas: ideal para **TV satelital** y para llevar señal a comunidades alejadas. Una constelación **LEO** como Starlink ofrece **latencia baja** para videollamadas y juegos, pero necesita miles de satélites y terminales con arreglo de fase. La física es la misma para ambos: la luz tarda ≈ 120 ms en llegar a 36 000 km.
+
+</div>
+
+### 5.6 Aplicaciones: radiodifusión, TV digital y radioenlaces
+
+| Servicio | Banda / canal | Modulación | Capítulo |
+|---|---|---|---|
+| Radio AM | 535–1705 kHz, canales de 10 kHz | AM | 4 |
+| Radio FM | 88–108 MHz, canales de 200 kHz | FM (Δf = 75 kHz) | 4 |
+| TV digital terrestre | UHF, canales de 6 MHz | ISDB-Tb (OFDM con QPSK/QAM) | 4.10 |
+| Radioenlaces | 2–40 GHz | QAM digital | 5.3 |
+| Telefonía celular | 700 MHz – 3,5 GHz | OFDM con QAM (4G/5G) | 4.10 |
+| TV satelital | Banda Ku (11–12 GHz) | QPSK/8PSK (DVB-S/S2) | 5.5 |
+| Fibra hasta el hogar | 1310/1490/1550 nm | Luz modulada (GPON) | 5.2 |
+
+La **multiplexación por división de frecuencia** (FDM, capítulo 4) es la idea común: cada emisora, canal o usuario ocupa su propia porción del espectro.
+
+## Ejercicios resueltos
+
+### Espectro y medios guiados
+
+<Ejercicio calc="5.1" titulo="Ejercicio 5.1 — Longitud de onda y banda" basado="Tomasi y Blake, espectro (por confirmar)">
+  <p slot="enunciado">Halle la longitud de onda y la banda de una señal Wi-Fi de 2,4 GHz. ¿Cuánto mediría una antena de media onda? (Pruebe también con 1 MHz, 100 MHz y 12 GHz).</p>
+  <div slot="solucion">
+
+$\lambda = \dfrac{2{,}998\times10^8}{2{,}4\times10^9} = 12{,}49\ \text{cm}$, banda **UHF**; media onda: 6,25 cm. (1 MHz → 299,8 m; 100 MHz → 3,0 m; 12 GHz → 2,5 cm).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.2" titulo="Ejercicio 5.2 — Presupuesto de un enlace de fibra" basado="Tomasi, fibra óptica (por confirmar)">
+  <p slot="enunciado">Un enlace de fibra monomodo de 80 km (0,22 dB/km) tiene 2 conectores de 0,5 dB y 8 empalmes de 0,1 dB. El láser entrega 0 dBm y el receptor necesita −28 dBm. ¿Funciona el enlace?</p>
+  <div slot="solucion">
+
+**1.** $A = 80(0{,}22) + 2(0{,}5) + 8(0{,}1) = 17{,}6 + 1 + 0{,}8 = 19{,}4\ \text{dB}$
+
+**2.** $P_r = 0 - 19{,}4 = -19{,}4\ \text{dBm}$
+
+**3.** Margen $= -19{,}4 - (-28) = 8{,}6\ \text{dB}$ → funciona con reserva.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.3" titulo="Ejercicio 5.3 — Atenuación de un coaxial RG-6" basado="Tomasi, líneas de transmisión (por confirmar)">
+  <p slot="enunciado">¿Cuánto atenúa un cable RG-6 de 50 m a 600 MHz (un canal de TV digital)? Use el modelo $\alpha \approx 0{,}66\sqrt{f_{MHz}}$ dB/100 m.</p>
+  <div slot="solucion">
+
+$\alpha = 0{,}66\sqrt{600} = 16{,}17\ \text{dB/100 m}$ → en 50 m: $8{,}08\ \text{dB}$ (sale el 15,5 % de la potencia).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.4" titulo="Ejercicio 5.4 — Pérdida de un cable Cat 6" basado="Norma TIA-568 (modelo, por confirmar)">
+  <p slot="enunciado">Halle la pérdida de inserción de 90 m de cable Cat 6 a 100 MHz.</p>
+  <div slot="solucion">
+
+$IL = 1{,}808\sqrt{100} + 0{,}017(100) + \dfrac{0{,}2}{10} = 18{,}08 + 1{,}70 + 0{,}02 = 19{,}80\ \text{dB/100 m}$ → en 90 m: $17{,}82\ \text{dB}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.5" titulo="Ejercicio 5.5 — Fibra multimodo de salto de índice" basado="Tomasi, fibra óptica (por confirmar)">
+  <p slot="enunciado">Una fibra multimodo tiene $n_1$ = 1,48 y $n_2$ = 1,46. Halle el ángulo crítico, la apertura numérica, el ángulo de aceptación, la dispersión modal en 1 km y la velocidad máxima aproximada.</p>
+  <div slot="solucion">
+
+**1.** $\theta_c = \arcsin(1{,}46/1{,}48) = 80{,}57^\circ$
+
+**2.** $AN = \sqrt{1{,}48^2 - 1{,}46^2} = 0{,}2425$; aceptación $= 14{,}03^\circ$
+
+**3.** $\Delta t = \dfrac{1000(1{,}48)}{3\times10^8}\left(\dfrac{1{,}48}{1{,}46} - 1\right) = 67{,}63\ \text{ns}$ → $R_b \approx 7{,}39$ Mb/s. Por eso las redes rápidas de larga distancia usan fibra monomodo.
+
+  </div>
+</Ejercicio>
+
+### Medios no guiados y antenas
+
+<Ejercicio calc="5.6" titulo="Ejercicio 5.6 — Pérdida en espacio libre" basado="Tomasi y Blake, propagación (por confirmar)">
+  <p slot="enunciado">Halle la pérdida en espacio libre de una señal Wi-Fi de 2,4 GHz a 1 km.</p>
+  <div slot="solucion">
+
+$FSPL = 32{,}44 + 20\log_{10}1 + 20\log_{10}2400 = 32{,}44 + 0 + 67{,}60 = 100{,}04\ \text{dB}$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.7" titulo="Ejercicio 5.7 — Presupuesto de un radioenlace de microondas" basado="Tomasi, radioenlaces (por confirmar)">
+  <p slot="enunciado">Un radioenlace de 7 GHz y 40 km tiene un transmisor de 30 dBm, antenas de 30 dBi en cada extremo, 4 dB de pérdidas en cables y 3 dB de margen para lluvia. La sensibilidad del receptor es −80 dBm. Halle la potencia recibida y el margen.</p>
+  <div slot="solucion">
+
+**1.** $FSPL = 32{,}44 + 32{,}04 + 76{,}90 = 141{,}38\ \text{dB}$
+
+**2.** $P_r = 30 + 30 + 30 - 141{,}38 - 7 = -58{,}38\ \text{dBm}$
+
+**3.** Margen $= 21{,}62\ \text{dB}$ para soportar desvanecimientos.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.10" titulo="Ejercicio 5.10 — Ganancia de una antena parabólica" basado="Tomasi y Blake, antenas (por confirmar)">
+  <p slot="enunciado">Halle la ganancia y el ancho de haz de una antena parabólica de 1,2 m a 12 GHz con eficiencia de 60 %.</p>
+  <div slot="solucion">
+
+**1.** $\lambda = 2{,}50$ cm
+
+**2.** $G = 0{,}6\left(\dfrac{\pi(1{,}2)}{0{,}025}\right)^2 = 13\,663 = 41{,}36\ \text{dBi}$
+
+**3.** Ancho de haz $\approx 70(0{,}025)/1{,}2 = 1{,}46^\circ$
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.11" titulo="Ejercicio 5.11 — Largo de un dipolo y un monopolo" basado="Tomasi y Blake, antenas (por confirmar)">
+  <p slot="enunciado">Calcule el largo de un dipolo de media onda y de un monopolo de cuarto de onda para 100 MHz, con un factor de acortamiento de 0,95.</p>
+  <div slot="solucion">
+
+$\lambda = 3{,}0$ m; dipolo $\lambda/2 = 1{,}50$ m (físico: 1,42 m); monopolo $\lambda/4 = 0{,}75$ m (físico: 0,71 m).
+
+  </div>
+</Ejercicio>
+
+### Satélites
+
+<Ejercicio calc="5.8" titulo="Ejercicio 5.8 — Latencia de un satélite GEO y uno LEO" basado="Blake, satélites (por confirmar)">
+  <p slot="enunciado">Halle el retardo mínimo de un sentido y de ida y vuelta por un satélite geoestacionario (35 786 km). Repita para Starlink a 550 km y a 480 km (satélite en el cenit).</p>
+  <div slot="solucion">
+
+**GEO:** un sentido $= \dfrac{2(35\,786)}{299\,792} = 238{,}74$ ms; ida y vuelta $= 477{,}48$ ms.
+
+**LEO a 550 km:** 3,67 ms y 7,34 ms; **a 480 km:** 3,20 ms y 6,40 ms.
+
+Por eso Starlink puede ofrecer latencias del orden de decenas de milisegundos (el resto lo agregan el procesamiento y la red terrestre) y un GEO no puede bajar del medio segundo.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="5.9" titulo="Ejercicio 5.9 — Apuntar una antena al Tupak Katari desde Cochabamba" basado="Blake, satélites (por confirmar)">
+  <p slot="enunciado">Una estación terrena en Cochabamba (17,39° S, 66,16° O) apunta al TKSat-1 (87,2° O). Halle la distancia al satélite, el ángulo de elevación, el retardo y la pérdida en espacio libre a 12 GHz. Compare con un satélite de Starlink a 550 km.</p>
+  <div slot="solucion">
+
+**1.** $\cos\gamma = \cos(-17{,}39^\circ)\cos(21{,}04^\circ) = 0{,}8908$
+
+**2.** $d = \sqrt{6378^2 + 42\,164^2 - 2(6378)(42\,164)(0{,}8908)} = 36\,598\ \text{km}$
+
+**3.** Elevación $= 58{,}41^\circ$; retardo de un tramo $= 122{,}08$ ms; $FSPL = 205{,}29$ dB.
+
+**4.** Starlink a 550 km en el cenit: $FSPL = 168{,}83$ dB → **36,46 dB menos** de pérdida (unas 4400 veces menos).
+
+  </div>
+</Ejercicio>
+
+## Simulador
+
+El laboratorio virtual de instrumentos muestra la **interferencia** en un medio de transmisión: elija **«4. Dos emisoras + interferencia débil + ruido»**.
+
+<Instrumentos />
+
+Las demás animaciones del capítulo están junto a su teoría: espectro (5.1), par trenzado, coaxial y fibra (5.2), antenas (5.4) y satélites (5.5).
+
+## Laboratorio MATLAB
+
+<div class="aplicacion">
+
+**Sin instalar nada.** Ejecute los laboratorios aquí mismo: cambie los parámetros (medio, longitud, velocidad, **ruido, interferencia, atenuación y distorsión**) y las gráficas y la «ventana de comandos» se actualizan con los mismos cálculos de los archivos `.m`.
+
+</div>
+
+#### Laboratorio 5A: Medios guiados
+
+<LabInteractivo ids={['5a-atenuacion', '5a-enlace', '5a-fibra']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab05a_medios.m" download>Descargar lab05a_medios.m</a>
+  <a class="lab-boton" href="/guias/guia-lab05a.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab05a/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 5A</summary>
+
+<Lab05a />
+
+</details>
+
+#### Laboratorio 5B: Medios no guiados y satélites
+
+<LabInteractivo ids={['5b-presupuesto', '5b-canal', '5b-satelites']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab05b_inalambrico.m" download>Descargar lab05b_inalambrico.m</a>
+  <a class="lab-boton" href="/guias/guia-lab05b.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab05b/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 5B</summary>
+
+<Lab05b />
+
+</details>
+
+## Ejercicios propuestos
+
+1. Halle la longitud de onda de la señal GPS L1 (1575,42 MHz). **Respuesta:** 19,03 cm.
+2. ¿Cuánto atenúan 50 km de fibra a 1310 nm (0,36 dB/km)? **Respuesta:** 18 dB.
+3. Halle la pérdida en espacio libre de un enlace de 5,8 GHz a 10 km. **Respuesta:** 127,71 dB.
+4. Halle la latencia mínima de ida y vuelta por un satélite GEO. **Respuesta:** 477,5 ms.
+5. Halle la ganancia de una parabólica de 60 cm a 12 GHz con η = 0,6. **Respuesta:** 35,33 dBi.
+6. Halle la apertura numérica de una fibra con $n_1$ = 1,50 y $n_2$ = 1,48. **Respuesta:** 0,2441.
+
+## Autoevaluación
+
+<Autoevaluacion preguntas={[
+  { texto: 'Una señal de 100 MHz tiene una longitud de onda de aproximadamente:', opciones: ['30 cm', '3 m', '30 m', '300 m'], correcta: 1, explicacion: 'λ = 3×10⁸ / 10⁸ = 3 m.' },
+  { texto: 'El par trenzado reduce el ruido porque:', opciones: ['Tiene blindaje metálico', 'Los dos cables reciben el mismo ruido y el receptor diferencial lo resta', 'Usa luz', 'Tiene más cobre'], correcta: 1, explicacion: 'El trenzado iguala el ruido inducido en ambos cables y la resta A − B lo cancela.' },
+  { texto: 'En el cable coaxial, la energía de la señal viaja principalmente:', opciones: ['Por fuera de la malla', 'En el dieléctrico, entre el conductor central y la malla', 'Sólo por el conductor central', 'Por el aire alrededor'], correcta: 1, explicacion: 'Los campos E y H quedan confinados entre los dos conductores.' },
+  { texto: 'La luz queda atrapada en la fibra óptica gracias a:', opciones: ['La reflexión total interna (n₁ > n₂)', 'Un espejo metálico', 'La difracción', 'El blindaje'], correcta: 0, explicacion: 'Con ángulos mayores que el crítico, la luz se refleja totalmente en la frontera núcleo-revestimiento.' },
+  { texto: 'La fibra monomodo se usa en larga distancia porque:', opciones: ['Es más barata de empalmar', 'No tiene dispersión modal', 'Tiene el núcleo más grande', 'Usa luz visible'], correcta: 1, explicacion: 'Con un solo camino, los pulsos no se ensanchan por los distintos modos.' },
+  { texto: 'Si la distancia de un enlace de radio se duplica, la pérdida en espacio libre:', opciones: ['Se duplica', 'Aumenta 3 dB', 'Aumenta 6 dB', 'No cambia'], correcta: 2, explicacion: '20·log₁₀(2) = 6,02 dB.' },
+  { texto: 'Las ondas de HF (onda corta) llegan a otros continentes porque:', opciones: ['Siguen la curvatura de la Tierra', 'Se reflejan en la ionosfera', 'Usan satélites', 'Viajan por fibra'], correcta: 1, explicacion: 'La ionosfera refleja las frecuencias de 3 a 30 MHz.' },
+  { texto: 'Un arreglo de fase (como el terminal de Starlink) apunta su haz:', opciones: ['Con un motor', 'Cambiando electrónicamente la fase de cada elemento', 'Cambiando la frecuencia', 'No puede apuntar'], correcta: 1, explicacion: 'El beamforming desfasa cada elemento para que las ondas se sumen en la dirección deseada.' },
+  { texto: 'La latencia mínima de ida y vuelta por el Tupak Katari (GEO) es de aproximadamente:', opciones: ['7 ms', '45 ms', '120 ms', '477 ms'], correcta: 3, explicacion: '4 × 35 786 km / c ≈ 477 ms, sin contar el procesamiento.' },
+  { texto: 'Una ventaja de un satélite geoestacionario frente a una constelación LEO es que:', opciones: ['Tiene menor latencia', 'Un solo satélite cubre todo el país con antenas fijas', 'Tiene menos pérdida', 'No necesita estaciones terrenas'], correcta: 1, explicacion: 'Parece fijo en el cielo y cubre un continente; por eso es ideal para TV satelital.' },
+]} />
+
+## Fuentes de los datos
+
+- Agencia Boliviana Espacial: [Ficha técnica TKSat-1](https://www.abe.bo/actividades/telecomunicaciones/ficha-tecnica-tksat-1/) · [Gunter's Space Page: Túpac Katari 1](https://space.skyrocket.de/doc_sdat/tupak-katari-1.htm)
+- FCC: [Autorización de satélites Starlink Gen2 (DA 26-36)](https://docs.fcc.gov/public/attachments/DA-26-36A1.pdf) · [Satnews, enero de 2026](https://satnews.com/2026/01/12/fcc-authorizes-7500-additional-starlink-gen2-satellites-for-global-gigabit-coverage/)
+- Velocidades y latencias de Starlink (Ookla): [Telecompetitor](https://www.telecompetitor.com/starlink-median-u-s-speeds-still-short-of-federal-minimums-ookla-report/) · [Benton Institute](https://www.benton.org/blog/does-starlink-have-speeds-bead)
+- Starlink en Bolivia: [Red Uno (licencia experimental de la ATT)](https://www.reduno.com.bo/nacional/starlink-opera-en-bolivia-con-licencia-experimental-por-seis-meses-informa-la-att-202623124616) · [El Deber (40 000 conexiones)](https://eldeber.com.bo/economia/starlink-supera-40-000-conexiones-bolivia-acelera-carrera-internet-satelital_1779037445)
+- Fibra G.652.D: [Hoja de datos de Prysmian](https://ec.prysmian.com/sites/ec.prysmian.com/files/media/documents/G652D.pdf) · [UIT-T G.652](https://www.itu.int/ITU-T/recommendations/rec.aspx?rec=13076)
+- Coaxial: [UIT, 5G Basics (pérdida de cables coaxiales)](https://www.itu.int/en/publications/Documents/tsb/2017-5G_Basics/files/basic-html/page1047.html)
+
+Los datos de Starlink cambian rápido (número de satélites, alturas, velocidades y situación regulatoria en Bolivia): conviene revisarlos cada semestre.

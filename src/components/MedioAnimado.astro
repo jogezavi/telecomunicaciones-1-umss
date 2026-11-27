@@ -1,0 +1,210 @@
+---
+// Animaciones de medios guiados: par trenzado, cable coaxial y fibra óptica.
+interface Props { tipo: 'par' | 'coax' | 'fibra' }
+const { tipo } = Astro.props;
+const titulos = {
+  par: 'Animación: el par trenzado cancela el ruido',
+  coax: 'Animación: la onda viaja dentro del cable coaxial',
+  fibra: 'Animación: la luz viaja por la fibra óptica',
+};
+---
+<div class="medio" data-medio={tipo}>
+  <p class="sim-titulo">{titulos[tipo]}</p>
+  <div class="sim-controles">
+    <button type="button" class="sim-boton" data-play>Pausar</button>
+    {tipo === 'par' && <>
+      <label class="en-linea"><input type="checkbox" data-trenzado checked /> Cables trenzados</label>
+      <label><span>Ruido externo (motor, fluorescente…)</span><input type="range" min="0" max="1.5" step="0.05" value="0.8" data-ruido aria-label="Nivel de ruido externo" /></label>
+    </>}
+    {tipo === 'coax' && <>
+      <label><span>Frecuencia de la señal</span><input type="range" min="1" max="6" step="0.5" value="2.5" data-frec aria-label="Frecuencia" /></label>
+      <label class="en-linea"><input type="checkbox" data-interf checked /> Interferencia externa</label>
+    </>}
+    {tipo === 'fibra' && <>
+      <label class="en-linea"><input type="checkbox" data-mono /> Fibra monomodo</label>
+      <label><span>Ángulo de entrada del rayo de prueba: <strong data-ang-out>10</strong>°</span><input type="range" min="0" max="30" step="1" value="10" data-ang aria-label="Ángulo de entrada" /></label>
+    </>}
+  </div>
+  <canvas class="medio-lienzo" role="img" aria-label={titulos[tipo]}></canvas>
+  <p class="sim-dato" data-info></p>
+</div>
+
+<style is:global>
+  .medio { border: 1px solid var(--borde); border-top: 4px solid #6d28d9; border-radius: var(--radio); padding: 0.7rem 1rem 1rem; margin: 1rem 0; background: #fff; }
+  .medio-lienzo { width: 100%; height: 300px; display: block; margin-top: 0.6rem; background: #0f1d33; border-radius: 6px; }
+</style>
+
+<script>
+  const AZUL = '#3b82f6', ROJO = '#ef4444', VERDE = '#22c55e', AMBAR = '#fbbf24', GRIS = '#94a3b8';
+  const ruido = (t: number) => 0.6 * Math.sin(7.3 * t) + 0.4 * Math.sin(17.1 * t + 1) + 0.3 * Math.sin(29.7 * t + 2);
+  const dato = (t: number) => (Math.floor(t * 1.2) * 2654435761) % 7 < 4 ? 1 : -1;   // bits que se repiten
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-medio]')) {
+    const tipo = raiz.dataset.medio!;
+    const lienzo = raiz.querySelector('canvas')!, ctx = lienzo.getContext('2d')!;
+    const info = raiz.querySelector('[data-info]')!;
+    const $ = <T extends Element>(s: string) => raiz.querySelector(s) as T | null;
+    let t = 0, ultimo = performance.now(), corriendo = true, visible = false;
+    const hist: { A: number; B: number; D: number }[] = [];
+    $('[data-play]')!.addEventListener('click', (e) => { corriendo = !corriendo; (e.currentTarget as HTMLButtonElement).textContent = corriendo ? 'Pausar' : 'Continuar'; });
+    const fotones: { t0: number; ang: number; prueba: boolean }[] = [];
+    let ultimoPulso = -10;
+
+    const osc = (x: number, y: number, w: number, h: number, datos: number[], color: string, titulo: string) => {
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#26354a'; ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2); ctx.stroke();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+      datos.forEach((v, i) => { const px = x + (w * i) / 300, py = y + h / 2 - Math.max(-1, Math.min(1, v / 3)) * (h / 2 - 2); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      ctx.stroke(); ctx.fillStyle = '#cbd5e1'; ctx.font = '11px system-ui'; ctx.fillText(titulo, x + 4, y + 12);
+    };
+
+    const dibujarPar = (W: number, H: number) => {
+      const trenzado = $<HTMLInputElement>('[data-trenzado]')!.checked, nivel = Number($<HTMLInputElement>('[data-ruido]')!.value);
+      const x0 = 90, x1 = W - 150, yc = 95, a = 18, k = (2 * Math.PI) / 70;
+      // fuente de ruido
+      ctx.fillStyle = AMBAR; ctx.font = '12px system-ui'; ctx.fillText('Fuente de ruido', (x0 + x1) / 2 - 40, 18);
+      ctx.strokeStyle = AMBAR; ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        const xr = (x0 + x1) / 2 - 80 + i * 40, d = ((t * 60 + i * 13) % 40);
+        ctx.globalAlpha = nivel > 0 ? 1 - d / 40 : 0; ctx.beginPath(); ctx.moveTo(xr, 26 + d * 0.6); ctx.lineTo(xr + 6, 34 + d * 0.6); ctx.lineTo(xr - 2, 38 + d * 0.6); ctx.lineTo(xr + 4, 48 + d * 0.6); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // cables
+      const cable = (signo: number, color: string) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.beginPath();
+        for (let x = x0; x <= x1; x += 2) { const y = trenzado ? yc + signo * a * Math.sin(k * (x - x0)) : yc + signo * a; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        ctx.stroke();
+        for (let x = x0; x <= x1; x += 16) {                 // la señal viaja: puntos con su polaridad
+          const s = dato(t - (x - x0) / 400) * signo, y = trenzado ? yc + signo * a * Math.sin(k * (x - x0)) : yc + signo * a;
+          ctx.fillStyle = s > 0 ? '#fff' : '#0f1d33'; ctx.beginPath(); ctx.arc(x + ((t * 400) % 16), y, 2.4, 0, 7); ctx.fill();
+        }
+      };
+      cable(-1, AZUL); cable(1, VERDE);
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(20, yc - 35, 60, 70); ctx.fillRect(x1 + 10, yc - 35, 120, 70);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '12px system-ui'; ctx.fillText('Transmisor', 22, yc - 40);
+      ctx.fillText('Receptor diferencial', x1 + 10, yc - 40); ctx.fillText('A − B', x1 + 55, yc + 4);
+      // señales en el receptor
+      const n = ruido(t) * nivel, s = dato(t - (x1 - x0) / 400);
+      const kB = trenzado ? 1 : 0.35;                        // sin trenzar, el cable B queda más lejos del ruido
+      hist.push({ A: s + n, B: -s + n * kB, D: 2 * s + n * (1 - kB) });
+      if (hist.length > 300) hist.shift();
+      const w = (W - 60) / 3;
+      osc(20, 175, w - 10, 110, hist.map((h) => h.A), AZUL, 'Cable A = señal + ruido');
+      osc(20 + w, 175, w - 10, 110, hist.map((h) => h.B), VERDE, 'Cable B = −señal + ruido');
+      osc(20 + 2 * w, 175, w - 10, 110, hist.map((h) => h.D), '#fff', 'A − B: el ruido se resta');
+      info.textContent = trenzado
+        ? 'Trenzados: cada cable queda alternadamente más cerca y más lejos del ruido, así los dos reciben el MISMO ruido. El receptor resta A − B: la señal se duplica y el ruido se cancela.'
+        : 'Sin trenzar: el cable A está siempre más cerca de la fuente y recibe más ruido que B. Al restar, queda ruido: la señal llega sucia. Marque «Cables trenzados» y compare.';
+    };
+
+    const dibujarCoax = (W: number, H: number) => {
+      const f = Number($<HTMLInputElement>('[data-frec]')!.value), interf = $<HTMLInputElement>('[data-interf]')!.checked;
+      const x0 = 30, x1 = W - 250, yc = 150, rc = 8, rd = 60, k = (2 * Math.PI * f) / 400;
+      ctx.fillStyle = '#334155'; ctx.fillRect(x0, yc - rd - 14, x1 - x0, 14); ctx.fillRect(x0, yc + rd, x1 - x0, 14);   // blindaje
+      ctx.fillStyle = 'rgba(148,163,184,0.12)'; ctx.fillRect(x0, yc - rd, x1 - x0, 2 * rd);                              // dieléctrico
+      ctx.fillStyle = '#d97706'; ctx.fillRect(x0, yc - rc / 2, x1 - x0, rc);                                             // conductor central
+      for (let x = x0 + 10; x < x1; x += 22) {                                                                           // campo eléctrico
+        const e = Math.sin(k * x - 2 * Math.PI * 0.8 * t);
+        ctx.strokeStyle = e > 0 ? ROJO : AZUL; ctx.globalAlpha = Math.abs(e); ctx.lineWidth = 2;
+        for (const sg of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(x, yc + sg * (rc / 2 + 3)); ctx.lineTo(x, yc + sg * (rd - 3)); ctx.stroke();
+          const yp = e > 0 ? yc + sg * (rd - 3) : yc + sg * (rc / 2 + 3);
+          ctx.beginPath(); ctx.moveTo(x - 4, yp - sg * 6 * (e > 0 ? 1 : -1)); ctx.lineTo(x, yp); ctx.lineTo(x + 4, yp - sg * 6 * (e > 0 ? 1 : -1)); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 4 * e, yc, 2.5, 0, 7); ctx.fill();                          // corriente central
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(x - 4 * e, yc - rd - 7, 2.2, 0, 7); ctx.arc(x - 4 * e, yc + rd + 7, 2.2, 0, 7); ctx.fill(); // corriente de retorno
+      }
+      if (interf) {                                                                                                     // interferencia externa
+        ctx.strokeStyle = AMBAR; ctx.lineWidth = 2;
+        for (let i = 0; i < 6; i++) {
+          const x = x0 + 40 + i * ((x1 - x0 - 80) / 5), d = (t * 50 + i * 9) % 50;
+          ctx.globalAlpha = 1 - d / 50; ctx.beginPath(); ctx.moveTo(x, 8 + d); ctx.lineTo(x, 8 + d + 10); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x, H - 8 - d); ctx.lineTo(x, H - 18 - d); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      // corte transversal
+      const cx = W - 125, cy = yc;
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(cx, cy, 82, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1b2a40'; ctx.beginPath(); ctx.arc(cx, cy, 70, 0, 7); ctx.fill();
+      const e0 = Math.sin(k * x1 - 2 * Math.PI * 0.8 * t);
+      for (let i = 0; i < 16; i++) {
+        const an = (i / 16) * 2 * Math.PI; ctx.strokeStyle = e0 > 0 ? ROJO : AZUL; ctx.globalAlpha = Math.abs(e0); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx + 12 * Math.cos(an), cy + 12 * Math.sin(an)); ctx.lineTo(cx + 66 * Math.cos(an), cy + 66 * Math.sin(an)); ctx.stroke();
+      }
+      ctx.globalAlpha = Math.abs(e0); ctx.strokeStyle = VERDE;
+      for (const rr of [25, 42, 58]) { ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.stroke(); }
+      ctx.globalAlpha = 1; ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '12px system-ui';
+      ctx.fillText('Corte: E (rojo/azul, radial) y H (verde, circular)', W - 245, 22);
+      ctx.fillText('Blindaje (malla)', x0 + 4, yc - rd - 18); ctx.fillText('Dieléctrico', x0 + 4, yc - rd + 16); ctx.fillText('Conductor central', x0 + 4, yc - 12);
+      info.textContent = 'La energía viaja como onda electromagnética en el dieléctrico, entre el conductor central y la malla: el campo eléctrico (flechas) va de uno a otro y el magnético (verde) los rodea. La malla encierra los campos: no se escapan y la interferencia externa (amarillo) no entra.' +
+        ' Suba la frecuencia: la longitud de onda en el cable se acorta (y en un cable real la atenuación crece con √f).';
+    };
+
+    const dibujarFibra = (W: number, H: number) => {
+      const mono = $<HTMLInputElement>('[data-mono]')!.checked, ang = Number($<HTMLInputElement>('[data-ang]')!.value);
+      $('[data-ang-out]')!.textContent = String(ang);
+      const n1 = 1.48, n2 = 1.46, ac = Math.asin(n2 / n1), alfaMax = Math.PI / 2 - ac, aceptacion = (Math.asin(n1 * Math.sin(alfaMax)) * 180) / Math.PI;
+      const x0 = 30, x1 = W - 200, yc = 130, a = mono ? 7 : 42, v = 170;
+      ctx.fillStyle = '#1e3a5f'; ctx.fillRect(x0, yc - a - 28, x1 - x0, 2 * a + 56);   // revestimiento
+      ctx.fillStyle = '#2b5c8f'; ctx.fillRect(x0, yc - a, x1 - x0, 2 * a);             // núcleo
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '12px system-ui';
+      ctx.fillText(`Revestimiento n₂ = ${n2}`, x0 + 6, yc - a - 12); ctx.fillText(`Núcleo n₁ = ${n1}`, x0 + 6, yc - a + 14);
+      if (t - ultimoPulso > 2.2) {                                                       // nuevo pulso de luz
+        ultimoPulso = t;
+        const angs = mono ? [0] : [0, 3, 6, 9];
+        angs.forEach((g) => fotones.push({ t0: t, ang: (g * Math.PI) / 180, prueba: false }));
+        fotones.push({ t0: t, ang: Math.asin(Math.sin((ang * Math.PI) / 180) / n1), prueba: true });
+      }
+      const colores = ['#fde047', '#fb923c', '#f472b6', '#a78bfa', '#38bdf8'];
+      const llegadas: { t: number; c: string }[] = [];
+      for (let i = fotones.length - 1; i >= 0; i--) {
+        const p = fotones[i], s = (t - p.t0) * v, xa = x0 + s * Math.cos(p.ang);
+        const escapa = p.ang > alfaMax;
+        const col = p.prueba ? '#fff' : colores[Math.round((p.ang * 180) / Math.PI / 3) % 5];
+        if (xa > x1 + 10 || s > 2000) { if (!escapa) llegadas.push({ t: (x1 - x0) / (v * Math.cos(p.ang)), c: col }); if (t - p.t0 > 12) fotones.splice(i, 1); continue; }
+        let y: number;
+        if (mono) y = yc;
+        else if (escapa && s * Math.sin(p.ang) > a) y = yc - a - (s * Math.sin(p.ang) - a);   // se sale por el revestimiento
+        else { const u = ((s * Math.sin(p.ang) + a) % (4 * a) + 4 * a) % (4 * a); y = yc + (u < 2 * a ? u - a : 3 * a - u); }
+        ctx.globalAlpha = escapa && y < yc - a ? Math.max(0, 1 - (yc - a - y) / 60) : 1;
+        ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(xa, y, p.prueba ? 4 : 3.5, 0, 7); ctx.fill();
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
+      // pulso de salida: los rayos llegan en tiempos distintos
+      const tL = (x1 - x0) / v, gx = x1 + 30, gw = 150, gy = 60, gh = 150;
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(gx, gy, gw, gh);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '11px system-ui'; ctx.fillText('Llegada de cada rayo', gx + 4, gy - 6);
+      const angs = mono ? [0] : [0, 3, 6, 9];
+      const tMax = tL / Math.cos((9 * Math.PI) / 180);
+      angs.forEach((g, i) => {
+        const tt = tL / Math.cos((g * Math.PI) / 180), px = gx + 10 + ((tt - tL) / (tMax - tL + 1e-9)) * (gw - 20) * (mono ? 0 : 1);
+        ctx.fillStyle = colores[i]; ctx.fillRect(px - 3, gy + gh - 20 - 90, 6, 90);
+      });
+      ctx.fillStyle = '#94a3b8'; ctx.fillText(mono ? 'todos a la vez' : 'retardo →', gx + 10, gy + gh - 6);
+      const fuera = ang > aceptacion;
+      info.textContent = `Ángulo crítico = ${((ac * 180) / Math.PI).toFixed(1)}°; ángulo de aceptación = ${aceptacion.toFixed(1)}°. ` +
+        (fuera ? `El rayo de prueba (blanco) entra a ${ang}°, más que el ángulo de aceptación: no hay reflexión total y se ESCAPA por el revestimiento.`
+          : `El rayo de prueba (blanco) entra a ${ang}° y queda atrapado por reflexión total interna.`) +
+        (mono ? ' Monomodo: núcleo de ~9 µm, un solo camino; no hay dispersión modal.' : ' Multimodo: los rayos más inclinados recorren más camino y llegan tarde: el pulso se ensancha (dispersión modal).');
+    };
+
+    const cuadro = (ahora: number) => {
+      const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora;
+      if (visible) {
+        if (corriendo) t += dt;
+        const dpr = devicePixelRatio || 1, W = lienzo.clientWidth, H = lienzo.clientHeight;
+        if (lienzo.width !== W * dpr) { lienzo.width = W * dpr; lienzo.height = H * dpr; }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+        if (tipo === 'par') dibujarPar(W, H); else if (tipo === 'coax') dibujarCoax(W, H); else dibujarFibra(W, H);
+      }
+      requestAnimationFrame(cuadro);
+    };
+    new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(raiz);
+    requestAnimationFrame(cuadro);
+    void GRIS;
+  }
+</script>

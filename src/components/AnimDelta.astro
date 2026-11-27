@@ -1,0 +1,64 @@
+---
+// Animación: un pulso de área 1 que se angosta tiende a δ(t); su espectro se vuelve plano.
+---
+<div class="simulador" data-anim-delta>
+  <p class="sim-titulo">Animación: del pulso al impulso δ(t)</p>
+  <div class="sim-controles">
+    <button type="button" class="sim-boton" data-play>Animar (τ → 0)</button>
+    <label><span>Ancho del pulso τ: <strong data-tau-out>1,00</strong> ms</span>
+      <input type="range" min="0.02" max="1" step="0.01" value="1" data-tau aria-label="Ancho del pulso en milisegundos" />
+    </label>
+  </div>
+  <div class="sim-graficas">
+    <div class="sim-grafica" data-tiempo></div>
+    <div class="sim-grafica" data-frec></div>
+  </div>
+  <p class="sim-dato" data-info></p>
+</div>
+
+<script>
+  import Plotly from 'plotly.js-basic-dist-min';
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-anim-delta]')) {
+    const tauIn = raiz.querySelector<HTMLInputElement>('[data-tau]')!;
+    const play = raiz.querySelector<HTMLButtonElement>('[data-play]')!;
+    const divT = raiz.querySelector<HTMLDivElement>('[data-tiempo]')!;
+    const divF = raiz.querySelector<HTMLDivElement>('[data-frec]')!;
+    const f = Array.from({ length: 801 }, (_, i) => -20 + i * 0.05); // kHz
+    const sinc = (u: number) => (u === 0 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u));
+    const capa = { margin: { l: 55, r: 10, t: 35, b: 45 }, font: { size: 13 }, showlegend: false };
+    const cfg = { displayModeBar: false, responsive: true };
+    let timer: number | undefined;
+
+    const dibujar = () => {
+      const tau = Number(tauIn.value);            // ms
+      raiz.querySelector('[data-tau-out]')!.textContent = tau.toLocaleString('es', { minimumFractionDigits: 2 });
+      const h = 1 / tau;                           // altura para área = 1
+      Plotly.react(divT, [{ x: [-1.5, -tau / 2, -tau / 2, tau / 2, tau / 2, 1.5], y: [0, 0, h, h, 0, 0],
+        fill: 'tozeroy', line: { color: '#0c3c78', width: 2 }, fillcolor: 'rgba(12,60,120,0.15)' }],
+        { ...capa, title: { text: `Tiempo: pulso de altura 1/τ = ${h.toFixed(1)} (área = 1)` },
+          xaxis: { title: { text: 't [ms]' }, range: [-1.5, 1.5] }, yaxis: { title: { text: 'x(t)' }, range: [0, Math.max(2, h * 1.1)] } }, cfg);
+      Plotly.react(divF, [{ x: f, y: f.map((v) => Math.abs(sinc(v * tau))), line: { color: '#a6192e', width: 2 } }],
+        { ...capa, title: { text: 'Frecuencia: |X(f)| = |sinc(f·τ)|' },
+          xaxis: { title: { text: 'f [kHz]' } }, yaxis: { title: { text: '|X(f)|' }, range: [0, 1.1] } }, cfg);
+      raiz.querySelector('[data-info]')!.textContent =
+        `Primer nulo del espectro en 1/τ = ${(1 / tau).toLocaleString('es', { maximumFractionDigits: 1 })} kHz. ` +
+        (tau < 0.06 ? 'El pulso ya se comporta como δ(t): su espectro es casi plano, contiene TODAS las frecuencias con igual amplitud.'
+                    : 'Al angostar el pulso, el espectro se ensancha: menos tiempo ⇒ más ancho de banda.');
+    };
+
+    play.addEventListener('click', () => {
+      if (timer) { clearInterval(timer); timer = undefined; play.textContent = 'Animar (τ → 0)'; return; }
+      if (Number(tauIn.value) <= 0.03) tauIn.value = '1';
+      play.textContent = 'Detener';
+      timer = window.setInterval(() => {
+        const nuevo = Number(tauIn.value) * 0.94;
+        tauIn.value = String(Math.max(0.02, nuevo));
+        dibujar();
+        if (nuevo <= 0.02) { clearInterval(timer); timer = undefined; play.textContent = 'Animar (τ → 0)'; }
+      }, 90);
+    });
+    tauIn.addEventListener('input', dibujar);
+    dibujar();
+  }
+</script>

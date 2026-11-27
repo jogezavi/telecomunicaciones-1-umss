@@ -1,0 +1,52 @@
+export const meta = { numero: 3, capitulo: '3-ruido', titulo: 'Ruido térmico, S/N, factor de ruido, Friis y sensibilidad', archivo: 'lab03_ruido.m' };
+
+### Objetivos
+
+1. Calcular y simular el ruido térmico de una resistencia, y comprobar que es gaussiano.
+2. Comprobar que la S/N depende del ancho de banda del filtro: $N = N_0 + 10\log_{10}B$.
+3. Calcular cuánto degrada la S/N un amplificador con figura de ruido NF.
+4. Calcular la figura de ruido de una cadena de recepción con la fórmula de Friis.
+5. Calcular la sensibilidad de un receptor.
+
+### Materiales
+
+- MATLAB (sin toolboxes adicionales), GNU Octave o MATLAB Online.
+- Archivo `lab03_ruido.m`.
+- **Sin instalar nada:** el sitio de la asignatura tiene este laboratorio ejecutable en el navegador (Capítulo 3 → Laboratorio MATLAB), con los mismos parámetros.
+
+### Procedimiento
+
+1. Ejecute el archivo con los valores por defecto y compare con la tabla de resultados esperados. Las partes 1 y 2 usan ruido aleatorio: los valores «medidos» cambian un poco en cada ejecución.
+2. **Parte 1.** Cambie `T` a 77 K (nitrógeno líquido). ¿Cuántos dB baja el ruido?
+3. **Parte 2.** Pruebe `Bf` = 200 kHz, 20 kHz, 2 kHz y 0,5 kHz. Anote la S/N teórica y la medida.
+4. **Parte 3.** Varíe la ganancia `G`. ¿Cambia la S/N de salida? Varíe `NF`.
+5. **Parte 4.** Intercambie la etapa 1 y la 2 (el mezclador primero). Compare la NF total.
+6. **Parte 5.** Calcule la sensibilidad de un receptor AM (B = 10 kHz, NF = 10 dB, S/N = 10 dB).
+
+### Resultados esperados (con los valores por defecto)
+
+| Parte | Magnitud | Valor esperado |
+|---|---|---|
+| 1 | $P_n$, $V_n$ (290 K, 10 kHz, 50 Ω) | −133,98 dBm; 89,49 nV |
+| 2 | Ruido en el filtro; S/N teórica | −106,99 dBm; 16,99 dB (la medida varía ±1 dB) |
+| 3 | S/N entrada → salida | 30,96 dB → 27,96 dB (baja exactamente NF = 3 dB) |
+| 4 | NF total de la cadena | 2,194 dB ($T_e$ = 190,6 K) |
+| 5 | Sensibilidad (200 kHz, NF 8 dB, S/N 12 dB) | −100,96 dBm (2,001 µV en 50 Ω) |
+
+![Parte 1: ruido térmico y su histograma](/laboratorios/img/lab03_fig1.png)
+
+![Parte 2: filtro y relación S/N](/laboratorios/img/lab03_fig2.png)
+
+![Parte 3: niveles de señal y ruido en un amplificador](/laboratorios/img/lab03_fig3.png)
+
+![Parte 4: aporte de cada etapa con Friis](/laboratorios/img/lab03_fig4.png)
+
+![Parte 5: sensibilidad en función del ancho de banda](/laboratorios/img/lab03_fig5.png)
+
+### Preguntas para el informe
+
+1. ¿Por qué el ruido térmico tiene la misma densidad en todas las frecuencias (ruido blanco)?
+2. ¿Cuántos dB mejora la S/N si el filtro se hace 10 veces más angosto? ¿Hay un límite?
+3. ¿Por qué la S/N a la salida de un amplificador nunca es mejor que a la entrada?
+4. ¿Por qué el LNA se coloca lo más cerca posible de la antena?
+5. ¿Qué cuesta más en sensibilidad: duplicar el ancho de banda o subir 3 dB la NF?

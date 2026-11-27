@@ -1,0 +1,32 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const capitulos = (await getCollection('capitulos')).sort((a, b) => a.data.numero - b.data.numero);
+---
+<Base titulo="Telecomunicaciones I · Ingeniería Electrónica · UMSS">
+  <header class="encabezado">
+    <div class="contenedor">
+      <p class="inst">Universidad Mayor de San Simón · Facultad de Ciencias y Tecnología</p>
+      <p class="inst" style="padding-top:0">Carrera de Ingeniería Electrónica</p>
+      <h1>Asignatura: Telecomunicaciones I</h1>
+      <p class="docente">Docente: MSc. Ing. Jorge Zambrana Vilar</p>
+    </div>
+    <div class="franja"></div>
+  </header>
+  <main class="contenedor">
+    <div class="tarjetas">
+      {capitulos.map((c) => (
+        <a class="tarjeta" href={`capitulo/${c.id}/`}>
+          <span class="num">Capítulo {c.data.numero}</span>
+          <h2>{c.data.titulo}</h2>
+          <p>{c.data.resumen}</p>
+        </a>
+      ))}
+    </div>
+    <p class="referencias">
+      Bibliografía de referencia: W. Tomasi, <em>Sistemas de Comunicaciones Electrónicas</em>, 4.ª ed. ·
+      R. Blake, <em>Sistemas Electrónicos de Comunicaciones</em>, 2.ª ed.
+    </p>
+  </main>
+</Base>

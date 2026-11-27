@@ -1,0 +1,717 @@
+---
+numero: 1
+titulo: "Introducción a las telecomunicaciones"
+resumen: "Sistema de comunicación, espectro y las matemáticas que usamos: complejos, decibelios, Fourier, delta de Dirac, convolución y probabilidad."
+referencias: "Tomasi cap. 1 · Blake cap. 1 (por confirmar)"
+---
+
+import Ejercicio from '../../components/Ejercicio.astro';
+import SimFourier from '../../components/SimFourier.astro';
+import AnimFasor from '../../components/AnimFasor.astro';
+import AnimDelta from '../../components/AnimDelta.astro';
+import AnimConvolucion from '../../components/AnimConvolucion.astro';
+import Instrumentos from '../../components/Instrumentos.astro';
+import Autoevaluacion from '../../components/Autoevaluacion.astro';
+import LabInteractivo from '../../components/LabInteractivo.astro';
+import Lab01 from '../../laboratorios/lab01.mdx';
+import Lab01b from '../../laboratorios/lab01b.mdx';
+
+## Objetivos
+
+Al terminar este capítulo, el estudiante será capaz de:
+
+1. Describir los bloques de un sistema de comunicación y ubicar un servicio en el espectro electromagnético.
+2. Operar con números complejos y fasores, y aplicarlos a señales I/Q, impedancias y filtros.
+3. Convertir potencias y ganancias entre unidades lineales, dB, dBm y dBW, y calcular sistemas en cascada.
+4. Obtener el espectro de señales con series y transformada de Fourier e interpretar el ancho de banda.
+5. Usar la función delta de Dirac para describir impulsos, líneas espectrales y canales con eco.
+6. Calcular la convolución de una señal con un canal y explicar la interferencia entre símbolos.
+7. Aplicar probabilidad (media, valor eficaz, distribución gaussiana) al ruido.
+8. Explicar qué mide un osciloscopio y qué mide un analizador de espectros, y por qué en telecomunicaciones se trabaja en el dominio de la frecuencia.
+
+## Teoría
+
+### 1.1 El sistema de comunicación
+
+Todo sistema de telecomunicaciones transporta **información** desde una fuente hasta un destino:
+
+**Fuente → Transmisor → Canal (+ ruido) → Receptor → Destino**
+
+- **Transmisor:** adapta la señal al canal (amplifica, filtra y **modula**).
+- **Canal:** medio físico (aire, cable coaxial, fibra óptica, par trenzado). Atenúa, distorsiona y agrega **ruido**.
+- **Receptor:** recupera la información (amplifica, filtra y **demodula**).
+
+Los dos límites fundamentales de cualquier sistema son el **ancho de banda** disponible y el **ruido**. Cada herramienta matemática de este capítulo sirve para describir uno de esos bloques:
+
+| Herramienta matemática | ¿Qué describe en el sistema? |
+|---|---|
+| Números complejos y fasores | Señales sinusoidales, señales I/Q, impedancias, respuesta de filtros |
+| Decibelios | Ganancias, pérdidas y niveles de potencia a lo largo del enlace |
+| Identidades trigonométricas | Modulación y mezcla de frecuencias |
+| Series y transformada de Fourier | El espectro: qué frecuencias ocupa una señal y su ancho de banda |
+| Delta de Dirac | Impulsos, líneas espectrales, ecos y muestreo |
+| Convolución | Lo que el canal y los filtros le hacen a la señal |
+| Probabilidad | El ruido y los errores |
+
+### 1.2 Espectro electromagnético
+
+La longitud de onda y la frecuencia se relacionan por $\lambda = \dfrac{c}{f}$, con $c \approx 3\times10^{8}$ m/s.
+
+| Banda (UIT) | Rango de frecuencia | Ejemplos de uso |
+|---|---|---|
+| VLF | 3 – 30 kHz | Navegación, comunicación submarina |
+| LF | 30 – 300 kHz | Radiofaros, radiodifusión de onda larga |
+| MF | 300 kHz – 3 MHz | Radiodifusión AM (535 – 1705 kHz en América) |
+| HF | 3 – 30 MHz | Onda corta, radioaficionados |
+| VHF | 30 – 300 MHz | Radiodifusión FM (88 – 108 MHz), TV |
+| UHF | 300 MHz – 3 GHz | TV digital, telefonía celular, Wi-Fi 2,4 GHz |
+| SHF | 3 – 30 GHz | Microondas, satélite, Wi-Fi 5 GHz |
+| EHF | 30 – 300 GHz | Ondas milimétricas, 5G (bandas altas) |
+
+El espectro es un **recurso limitado** que el Estado asigna por bandas. Por eso es tan importante saber cuánto ancho de banda ocupa una señal: eso lo dice Fourier (secciones 1.6 y 1.7).
+
+### 1.3 Números complejos y fasores
+
+Un número complejo tiene dos formas equivalentes:
+
+$$
+z = a + jb \quad(\text{rectangular}) \qquad\qquad z = |z|\angle\theta = |z|\,e^{j\theta} \quad(\text{polar})
+$$
+
+con $|z| = \sqrt{a^2 + b^2}$, $\theta = \arctan(b/a)$ (cuidando el cuadrante), $a = |z|\cos\theta$, $b = |z|\sin\theta$.
+
+**Operaciones:** sumar y restar es fácil en forma rectangular; multiplicar y dividir es fácil en forma polar:
+
+$$
+z_1 z_2 = |z_1||z_2|\angle(\theta_1 + \theta_2) \qquad\qquad \frac{z_1}{z_2} = \frac{|z_1|}{|z_2|}\angle(\theta_1 - \theta_2)
+$$
+
+**Identidad de Euler**, el puente entre complejos y sinusoides:
+
+$$
+e^{j\theta} = \cos\theta + j\sin\theta \qquad\Rightarrow\qquad \cos\theta = \frac{e^{j\theta} + e^{-j\theta}}{2}
+$$
+
+**Fasor:** una señal $v(t) = V_p\cos(\omega t + \theta)$ es la parte real de un vector que gira:
+
+$$
+v(t) = \mathrm{Re}\left\{ V_p\,e^{j\theta}\,e^{j\omega t} \right\}, \qquad \mathbf{V} = V_p\angle\theta \ \ (\text{fasor})
+$$
+
+El fasor guarda lo que importa (amplitud y fase); el giro $e^{j\omega t}$ es común a todas las señales de la misma frecuencia. Mire la animación: la «sombra» del vector sobre el eje real es la señal que se ve en un osciloscopio.
+
+<AnimFasor />
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?**
+
+- **Señales I/Q (modulación digital).** Todo teléfono celular, módem Wi-Fi, TV digital o radio definida por software (SDR) transmite dos señales: I (en fase) y Q (en cuadratura). Cada símbolo es un **número complejo** $I + jQ$: su módulo es la amplitud y su ángulo la fase. Las constelaciones QPSK y QAM son puntos en el plano complejo.
+- **Impedancias.** Una antena o una línea de transmisión tiene impedancia compleja $Z = R + jX$. Con ella se calcula el coeficiente de reflexión $\Gamma = \dfrac{Z - Z_0}{Z + Z_0}$ y la ROE (VSWR), que se miden al instalar cualquier antena.
+- **Filtros.** La respuesta de un filtro $H(f)$ es compleja: el módulo dice cuánto atenúa y el ángulo cuánto desfasa (retarda) cada frecuencia.
+- **Sumar señales** de la misma frecuencia (ecos, varias antenas) se hace sumando fasores, no amplitudes.
+
+</div>
+
+### 1.4 Logaritmos y decibelios
+
+El decibelio compara dos potencias en escala logarítmica:
+
+$$
+G_{\text{dB}} = 10\log_{10}\frac{P_2}{P_1} \qquad\qquad G_{\text{dB}} = 20\log_{10}\frac{V_2}{V_1}\ \ (\text{misma resistencia})
+$$
+
+Potencias absolutas: $P_{\text{dBm}} = 10\log_{10}\dfrac{P}{1\ \text{mW}}$ y $P_{\text{dBW}} = 10\log_{10}\dfrac{P}{1\ \text{W}}$, por lo que $P_{\text{dBm}} = P_{\text{dBW}} + 30$.
+
+**Ventaja clave:** en una cadena de etapas, las ganancias lineales se multiplican, pero en dB **se suman**:
+
+$$
+P_{\text{sal}}(\text{dBm}) = P_{\text{ent}}(\text{dBm}) + G_1 + G_2 + \dots - L_1 - L_2 - \dots
+$$
+
+Valores para recordar: 3 dB ≈ ×2, 10 dB = ×10, 20 dB = ×100, −3 dB ≈ ×½.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Las señales en un enlace van de vatios en el transmisor a picovatios en el receptor: 12 órdenes de magnitud. En dB eso es una resta sencilla. Los **presupuestos de enlace**, las hojas de datos (sensibilidad −100 dBm, potencia +43 dBm) y la pantalla del **analizador de espectros** están en dBm y dB.
+
+</div>
+
+### 1.5 Identidades trigonométricas de producto
+
+$$
+\cos A\cos B = \tfrac{1}{2}\left[\cos(A-B) + \cos(A+B)\right] \qquad\qquad \sin A\cos B = \tfrac{1}{2}\left[\sin(A-B) + \sin(A+B)\right]
+$$
+
+Al multiplicar dos señales de frecuencias $f_1$ y $f_2$ aparecen nuevas componentes en $f_1 - f_2$ y $f_1 + f_2$.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Es el principio de la **modulación** (subir la información a la frecuencia de la portadora) y del **mezclador** del receptor superheterodino (bajar cualquier emisora a la frecuencia intermedia de 455 kHz o 10,7 MHz). También explica por qué un amplificador no lineal crea frecuencias que no existían (**intermodulación**).
+
+</div>
+
+### 1.6 Series de Fourier
+
+Toda señal periódica de periodo $T$ ($f_0 = 1/T$) se puede escribir como una suma de sinusoides en múltiplos de $f_0$ (**armónicos**):
+
+$$
+x(t) = a_0 + \sum_{n=1}^{\infty}\left[a_n\cos(2\pi n f_0 t) + b_n\sin(2\pi n f_0 t)\right]
+$$
+
+$$
+a_0 = \frac{1}{T}\int_{T} x(t)\,dt,\quad a_n = \frac{2}{T}\int_{T} x(t)\cos(2\pi n f_0 t)\,dt,\quad b_n = \frac{2}{T}\int_{T} x(t)\sin(2\pi n f_0 t)\,dt
+$$
+
+**Simetrías útiles:** una función par sólo tiene cosenos; una impar sólo tiene senos; con simetría de media onda sólo hay armónicos impares.
+
+**Onda cuadrada** de amplitud $\pm V$:
+
+$$
+x(t) = \frac{4V}{\pi}\left[\sin\omega_0 t + \frac{1}{3}\sin 3\omega_0 t + \frac{1}{5}\sin 5\omega_0 t + \cdots\right]
+$$
+
+**Tren de pulsos rectangulares** (amplitud $A$, ancho $\tau$, periodo $T$, ciclo de trabajo $d=\tau/T$):
+
+$$
+C_0 = A\,d, \qquad A_n = 2A\,d\,\left|\mathrm{sinc}(n\,d)\right|, \qquad \mathrm{sinc}(u) = \frac{\sin(\pi u)}{\pi u}
+$$
+
+**Teorema de Parseval:** la potencia total es la suma de las potencias de cada armónico: $P = a_0^2 + \sum \dfrac{a_n^2 + b_n^2}{2}$ (sobre 1 Ω). Es exactamente lo que hace un analizador de espectros: medir la potencia de cada componente.
+
+En la sección **Simulador** puede sumar armónicos y ver cómo se forma la onda cuadrada.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?**
+
+- **Ancho de banda de las señales digitales.** Un reloj o un tren de bits es una onda casi cuadrada: necesita la fundamental y varios armónicos para conservar sus flancos. Si el canal (cable, filtro) corta los armónicos, los bits se deforman.
+- **Distorsión armónica.** Un transmisor que no es perfectamente lineal genera armónicos en $2f_0, 3f_0, \dots$ que caen en canales de otros servicios. Por eso la norma limita la potencia de las armónicas y los transmisores llevan filtros pasabajos.
+- **Interferencia electromagnética (EMI).** Los relojes de las computadoras generan armónicos que pueden interferir con receptores de radio cercanos.
+
+</div>
+
+### 1.7 Transformada de Fourier
+
+Para señales **no periódicas** (un pulso, un mensaje de voz, un bloque de datos) el espectro es continuo:
+
+$$
+X(f) = \int_{-\infty}^{\infty} x(t)\,e^{-j2\pi f t}\,dt \qquad\qquad x(t) = \int_{-\infty}^{\infty} X(f)\,e^{j2\pi f t}\,df
+$$
+
+| Propiedad | Tiempo | Frecuencia |
+|---|---|---|
+| Linealidad | $a\,x_1(t) + b\,x_2(t)$ | $a\,X_1(f) + b\,X_2(f)$ |
+| Desplazamiento en tiempo | $x(t - t_0)$ | $X(f)\,e^{-j2\pi f t_0}$ |
+| **Desplazamiento en frecuencia** (modulación) | $x(t)\cos(2\pi f_c t)$ | $\tfrac{1}{2}\left[X(f-f_c) + X(f+f_c)\right]$ |
+| Convolución | $x(t) * h(t)$ | $X(f)\,H(f)$ |
+| Producto | $x(t)\,y(t)$ | $X(f) * Y(f)$ |
+| Pulso rectangular | $A\,\Pi(t/\tau)$ | $A\tau\,\mathrm{sinc}(f\tau)$ |
+| Impulso | $\delta(t)$ | $1$ |
+| Coseno | $A\cos(2\pi f_0 t)$ | $\tfrac{A}{2}\left[\delta(f-f_0) + \delta(f+f_0)\right]$ |
+
+**Relación tiempo–frecuencia:** un pulso de duración $\tau$ ocupa un ancho de banda del orden de $1/\tau$. Si se quiere transmitir más bits por segundo (pulsos más cortos), se necesita más ancho de banda.
+
+**Teorema de Parseval (energía):** $E = \displaystyle\int |x(t)|^2\,dt = \int |X(f)|^2\,df$. La energía es la misma vista en el tiempo o en la frecuencia, pero sólo en la frecuencia se ve **cómo está repartida**.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?**
+
+- **Asignar canales.** Para saber si una emisora FM cabe en su canal de 200 kHz, o si dos usuarios celulares no se interfieren, hay que conocer el espectro de sus señales.
+- **Modulación.** La propiedad de desplazamiento en frecuencia es la base de todo el capítulo 4: multiplicar por $\cos(2\pi f_c t)$ traslada el espectro del mensaje a la frecuencia de la portadora.
+- **Velocidad de datos contra ancho de banda.** Pulsos de 1 µs ocupan ≈ 1 MHz; pulsos de 0,1 µs ocupan ≈ 10 MHz.
+- **El analizador de espectros** muestra $|X(f)|^2$ en dBm: es la transformada de Fourier hecha instrumento (sección 1.11).
+
+</div>
+
+### 1.8 La función delta de Dirac
+
+La delta de Dirac $\delta(t)$ es un **impulso ideal**: un pulso infinitamente angosto, infinitamente alto y de área 1. Se define por lo que hace dentro de una integral:
+
+$$
+\delta(t) = 0 \ \ \text{para}\ t \neq 0, \qquad \int_{-\infty}^{\infty}\delta(t)\,dt = 1
+$$
+
+Se puede imaginar como el límite de un pulso rectangular de ancho $\tau$ y altura $1/\tau$ cuando $\tau \to 0$. En la animación vea qué le pasa al espectro mientras el pulso se angosta.
+
+<AnimDelta />
+
+**Propiedades fundamentales:**
+
+| Propiedad | Expresión | Significado |
+|---|---|---|
+| Muestreo (selectiva) | $\displaystyle\int x(t)\,\delta(t - t_0)\,dt = x(t_0)$ | «Lee» el valor de la señal en $t_0$ |
+| Producto | $x(t)\,\delta(t - t_0) = x(t_0)\,\delta(t - t_0)$ | Una muestra de la señal |
+| Convolución (desplazamiento) | $x(t) * \delta(t - t_0) = x(t - t_0)$ | Un retardo puro: un eco |
+| Escalamiento | $\delta(at) = \dfrac{1}{\lvert a\rvert}\delta(t)$ | |
+| Transformada | $\delta(t) \leftrightarrow 1$ | Un impulso contiene **todas** las frecuencias por igual |
+| Transformada (dual) | $1 \leftrightarrow \delta(f)$ | Una tensión continua (DC) es una línea en $f = 0$ |
+| Coseno | $\cos(2\pi f_0 t) \leftrightarrow \tfrac{1}{2}[\delta(f - f_0) + \delta(f + f_0)]$ | Un tono es **una línea** en el espectro |
+| Tren de impulsos | $\displaystyle\sum_n \delta(t - nT_s) \leftrightarrow \frac{1}{T_s}\sum_k \delta\!\left(f - \frac{k}{T_s}\right)$ | Base del muestreo |
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?**
+
+- **Las líneas del analizador de espectros son deltas.** Un tono puro ocupa «una sola frecuencia»: matemáticamente, dos deltas en $\pm f_0$. Cuando el analizador muestra una raya en 1 MHz, está mostrando una delta.
+- **Respuesta al impulso de un canal.** Si se envía un impulso muy corto por un cable o por el aire, lo que llega es $h(t)$: la «huella» del canal. Así se miden los canales de radio (sondeo de canal).
+- **Ecos y multitrayecto.** Una señal que llega por dos caminos se modela como $h(t) = \delta(t) + a\,\delta(t - t_0)$: el trayecto directo más un eco retrasado y atenuado. Esto produce desvanecimiento selectivo en frecuencia en telefonía celular y TV.
+- **Muestreo.** Un conversor analógico-digital multiplica la señal por un tren de deltas; de ahí sale el teorema de Nyquist: $f_s \geq 2B$.
+
+</div>
+
+### 1.9 Convolución y sistemas lineales
+
+Un sistema lineal e invariante en el tiempo (filtro, canal, amplificador ideal) queda descrito por su **respuesta al impulso** $h(t)$ o por su **función de transferencia** $H(f)$. La salida para cualquier entrada es la **convolución**:
+
+$$
+y(t) = x(t) * h(t) = \int_{-\infty}^{\infty} x(\lambda)\,h(t-\lambda)\,d\lambda \qquad\Longleftrightarrow\qquad Y(f) = X(f)\,H(f)
+$$
+
+**Cómo se calcula (método gráfico),** que es lo que muestra la animación:
+
+1. **Invertir:** dibujar $h(-\lambda)$, el espejo de $h$.
+2. **Desplazar:** correrla hasta $t$: $h(t - \lambda)$.
+3. **Multiplicar:** $x(\lambda)\,h(t - \lambda)$.
+4. **Integrar:** el área del producto es el valor de la salida $y(t)$ en ese instante.
+5. Repetir para cada $t$.
+
+<AnimConvolucion />
+
+**Convolución discreta** (lo que hace un procesador digital, DSP): $y[n] = \displaystyle\sum_k x[k]\,h[n-k]$. La longitud de la salida es $N_x + N_h - 1$.
+
+**Idea clave:** convolucionar en el tiempo es **multiplicar en frecuencia**. Una convolución difícil de calcular se convierte en un simple producto $X(f)\,H(f)$: por eso los filtros y los canales se analizan en el dominio de la frecuencia.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?**
+
+- **Lo que el canal le hace a la señal.** El cable, la fibra o el aire actúan como un filtro $h(t)$. La señal recibida es la transmitida convolucionada con el canal.
+- **Interferencia entre símbolos (ISI).** Si el canal tiene poco ancho de banda, cada bit se «estira» y su cola invade el bit siguiente (animación). Es el límite práctico de la velocidad de transmisión.
+- **Multitrayecto.** Con $h(t) = \delta(t) + 0{,}5\,\delta(t - t_0)$ la salida es la señal más un eco.
+- **Ecualizadores y filtros digitales.** Un módem o un celular corrige el canal con un filtro FIR: una convolución discreta que se calcula millones de veces por segundo.
+
+</div>
+
+### 1.10 Probabilidad y estadística para el ruido
+
+El ruido es una señal **aleatoria**: no se predice su valor instantáneo, pero sí sus estadísticas.
+
+- **Valor medio:** $\overline{v} = E[v]$ (para el ruido suele ser 0).
+- **Valor eficaz (RMS):** $V_{\text{rms}} = \sqrt{E[v^2]}$. Si la media es 0, $V_{\text{rms}} = \sigma$ (desviación estándar).
+- **Potencia sobre R:** $P = V_{\text{rms}}^2 / R$.
+- **Distribución gaussiana (normal):** la del ruido térmico.
+
+$$
+p(v) = \frac{1}{\sigma\sqrt{2\pi}}\,e^{-\frac{(v-\mu)^2}{2\sigma^2}}
+$$
+
+Probabilidad de que el ruido supere $k\sigma$ en valor absoluto: $P(|v| > k\sigma) = \mathrm{erfc}\!\left(k/\sqrt{2}\right)$. Para $k = 1, 2, 3$: 31,7 %, 4,55 % y 0,27 %.
+
+<div class="aplicacion">
+
+**¿Para qué sirve en telecomunicaciones?** Con estas probabilidades se calcula la **tasa de error de bit (BER)**: la probabilidad de que el ruido sea tan grande que un «1» se lea como «0». También se usan para dimensionar la potencia del transmisor y la sensibilidad del receptor (capítulo 3).
+
+</div>
+
+### 1.11 Tiempo contra frecuencia: osciloscopio y analizador de espectros
+
+En el laboratorio hay dos instrumentos para mirar una señal, y cada uno ve un «dominio» distinto:
+
+| | Osciloscopio | Analizador de espectros |
+|---|---|---|
+| Muestra | $v(t)$: voltaje contra tiempo | $P(f)$: potencia contra frecuencia (en dBm) |
+| Ejes | V/div y s/div | dBm/div, frecuencia central, *span* |
+| Rango dinámico típico | ~40 – 50 dB (8 a 12 bits) | 80 – 120 dB |
+| Mide bien | Forma de onda, Vpp, tiempos de subida, envolvente | Frecuencia y potencia de cada componente, ancho de banda, armónicos, ruido |
+| Resolución en frecuencia | — | Ancho de banda de resolución (RBW) |
+
+**La realidad de trabajar en frecuencia.** En el osciloscopio se puede obtener la **potencia total** (a partir de $V_{\text{rms}}$), pero **no** se puede saber:
+
+1. **Qué frecuencias** forman la señal ni **cuánta potencia tiene cada una**.
+2. **El ancho de banda** que ocupa, que es lo que regula el Estado y lo que limita la velocidad de datos.
+3. **Las componentes débiles.** Una armónica 40 dB por debajo (1/100 en voltaje) o una interferencia 50 dB por debajo son invisibles en la pantalla del osciloscopio y quedan escondidas en el ruido, pero en el analizador aparecen como líneas claras.
+
+Por el teorema de Parseval, la potencia total es la misma en los dos instrumentos. La diferencia es que el analizador la muestra **repartida en frecuencia**, que es justamente lo que importa para asignar canales, cumplir la norma y detectar interferencias.
+
+Pruebe los cuatro casos del laboratorio virtual. Observe sobre todo el caso 2: el osciloscopio muestra una sinusoide «perfecta».
+
+<Instrumentos />
+
+## Ejercicios resueltos
+
+### Decibelios, fasores y mezcla
+
+<Ejercicio calc="1.1" titulo="Ejercicio 1.1 — Decibelios en cascada" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Una señal de 2 mW entra a un preamplificador de 20 dB de ganancia, luego pasa por un cable con 6 dB de pérdida y finalmente por un amplificador de 10 dB. Calcule la potencia de salida en dBm y en mW.</p>
+  <div slot="solucion">
+
+**1. Potencia de entrada en dBm:**
+$P_{\text{ent}} = 10\log_{10}\dfrac{2\ \text{mW}}{1\ \text{mW}} = 3{,}01\ \text{dBm}$
+
+**2. Ganancia total (en dB se suma):**
+$G_T = 20\ \text{dB} - 6\ \text{dB} + 10\ \text{dB} = 24\ \text{dB}$
+
+**3. Potencia de salida:**
+$P_{\text{sal}} = 3{,}01\ \text{dBm} + 24\ \text{dB} = 27{,}01\ \text{dBm}$
+
+**4. En mW:**
+$P_{\text{sal}} = 10^{27{,}01/10}\ \text{mW} = 502{,}4\ \text{mW}$
+
+**Comprobación lineal:** $2\ \text{mW}\times 100 \times 0{,}251 \times 10 = 502{,}4\ \text{mW}$ ✓
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.2" titulo="Ejercicio 1.2 — Suma de señales con fasores" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Dos señales de la misma frecuencia llegan a un nodo: $v_1(t) = 10\cos(\omega t + 30^\circ)$ V y $v_2(t) = 5\cos(\omega t - 60^\circ)$ V. Encuentre la señal resultante. (Véala en la animación del fasor).</p>
+  <div slot="solucion">
+
+**1. Fasores en forma rectangular:**
+$\mathbf{V}_1 = 10\angle 30^\circ = 8{,}660 + j5{,}000\ \text{V}$
+$\mathbf{V}_2 = 5\angle -60^\circ = 2{,}500 - j4{,}330\ \text{V}$
+
+**2. Suma:**
+$\mathbf{V}_T = 11{,}160 + j0{,}670\ \text{V}$
+
+**3. Forma polar:**
+$|\mathbf{V}_T| = \sqrt{11{,}160^2 + 0{,}670^2} = 11{,}180\ \text{V}$, $\quad\theta = \arctan\dfrac{0{,}670}{11{,}160} = 3{,}43^\circ$
+
+**Resultado:** $v_T(t) = 11{,}18\cos(\omega t + 3{,}43^\circ)$ V
+
+**Observación:** los fasores están desfasados 90°, por eso $|\mathbf{V}_T| = \sqrt{10^2 + 5^2} = \sqrt{125}$ ✓
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.3" titulo="Ejercicio 1.3 — Producto de dos señales (mezcla)" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Una portadora $v_c(t) = 4\cos(2\pi\cdot 1\ \text{MHz}\cdot t)$ V se multiplica por un tono $v_m(t) = 2\cos(2\pi\cdot 10\ \text{kHz}\cdot t)$ V. ¿Qué frecuencias y amplitudes tiene la señal de salida?</p>
+  <div slot="solucion">
+
+**1. Producto:** $v(t) = 8\cos(2\pi\cdot 10^6 t)\cos(2\pi\cdot 10^4 t)$
+
+**2. Identidad:** $\cos A\cos B = \tfrac{1}{2}[\cos(A-B) + \cos(A+B)]$
+
+$v(t) = 4\cos(2\pi\cdot 990\,000\,t) + 4\cos(2\pi\cdot 1\,010\,000\,t)\ \text{V}$
+
+**Resultado:** dos componentes, en **990 kHz** y en **1010 kHz**, de **4 V** cada una. La frecuencia de 1 MHz no aparece en la salida (este es el principio de la modulación DSB-SC del capítulo 4).
+
+**Verificación:** la FFT en MATLAB da 4,000 V en ambas frecuencias ✓
+
+  </div>
+</Ejercicio>
+
+### Números complejos aplicados
+
+<Ejercicio calc="1.4" titulo="Ejercicio 1.4 — Un símbolo I/Q" basado="Tomasi y Blake, modulación digital (por confirmar)">
+  <p slot="enunciado">Un modulador digital transmite un símbolo con $I = 3$ V y $Q = 4$ V, que genera la señal $s(t) = I\cos\omega t - Q\sin\omega t$. Exprese el símbolo como número complejo, halle su amplitud y su fase, y escriba $s(t)$ como un solo coseno.</p>
+  <div slot="solucion">
+
+**1. Número complejo:** $z = I + jQ = 3 + j4\ \text{V}$
+
+**2. Forma polar:** $|z| = \sqrt{3^2 + 4^2} = 5\ \text{V}$, $\quad\theta = \arctan\dfrac{4}{3} = 53{,}13^\circ$
+
+**3. Un solo coseno:** como $A\cos(\omega t + \theta) = A\cos\theta\cos\omega t - A\sin\theta\sin\omega t$, con $A\cos\theta = 3$ y $A\sin\theta = 4$:
+
+$s(t) = 5\cos(\omega t + 53{,}13^\circ)\ \text{V}$
+
+**Interpretación:** en una constelación QAM este símbolo es el punto $(3, 4)$ del plano complejo. Cambiar de símbolo es cambiar la amplitud y la fase de la portadora.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.5" titulo="Ejercicio 1.5 — Antena desacoplada (coeficiente de reflexión)" basado="Tomasi, líneas de transmisión (por confirmar)">
+  <p slot="enunciado">Una antena con impedancia $Z_L = 50 + j25\ \Omega$ se conecta a una línea de $Z_0 = 50\ \Omega$. Calcule el coeficiente de reflexión $\Gamma$, la ROE (VSWR), la pérdida de retorno y el porcentaje de potencia reflejada.</p>
+  <div slot="solucion">
+
+**1. Coeficiente de reflexión (división de complejos):**
+$\Gamma = \dfrac{Z_L - Z_0}{Z_L + Z_0} = \dfrac{j25}{100 + j25} = \dfrac{25\angle 90^\circ}{103{,}08\angle 14{,}04^\circ} = 0{,}2425\angle 75{,}96^\circ$
+
+**2. ROE:** $\text{VSWR} = \dfrac{1 + |\Gamma|}{1 - |\Gamma|} = \dfrac{1{,}2425}{0{,}7575} = 1{,}640$
+
+**3. Pérdida de retorno:** $RL = -20\log_{10}|\Gamma| = 12{,}30\ \text{dB}$
+
+**4. Potencia reflejada:** $|\Gamma|^2 = 0{,}0588 = 5{,}88\ \%$
+
+**Interpretación:** casi el 6 % de la potencia vuelve al transmisor. Es aceptable (VSWR menor que 2), pero se puede mejorar con una red de acoplamiento.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.6" titulo="Ejercicio 1.6 — Fasor a través de un filtro RC" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Un filtro pasabajos RC tiene $H(f) = \dfrac{1}{1 + j f/f_c}$. Se aplica una señal $2\cos(2\pi f_c t)$ V, justo en la frecuencia de corte. Halle la salida.</p>
+  <div slot="solucion">
+
+**1. Respuesta en $f = f_c$:** $H(f_c) = \dfrac{1}{1 + j} = \dfrac{1}{1{,}414\angle 45^\circ} = 0{,}7071\angle -45^\circ$
+
+En dB: $20\log_{10}0{,}7071 = -3{,}01\ \text{dB}$ (por eso se llama «frecuencia de −3 dB»).
+
+**2. Salida (multiplicar fasores):** $\mathbf{V}_o = \mathbf{H}\,\mathbf{V}_i = 0{,}7071\angle -45^\circ \times 2\angle 0^\circ = 1{,}414\angle -45^\circ\ \text{V}$
+
+**Resultado:** $v_o(t) = 1{,}414\cos(2\pi f_c t - 45^\circ)$ V. El filtro atenúa **y** retrasa la señal: ambas cosas las da un solo número complejo.
+
+  </div>
+</Ejercicio>
+
+### Series y transformada de Fourier
+
+<Ejercicio calc="1.7" titulo="Ejercicio 1.7 — Serie de Fourier de una onda cuadrada" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Una onda cuadrada simétrica de ±5 V y 1 kHz se aplica a una carga de 1 Ω. (a) Halle la amplitud de la fundamental, de la 3.ª y de la 5.ª armónica. (b) ¿Qué porcentaje de la potencia total está en la fundamental?</p>
+  <div slot="solucion">
+
+**(a)** Con $b_n = \dfrac{4V}{n\pi}$ (sólo $n$ impares):
+
+- $b_1 = \dfrac{4(5)}{\pi} = 6{,}366\ \text{V}$ en 1 kHz
+- $b_3 = \dfrac{4(5)}{3\pi} = 2{,}122\ \text{V}$ en 3 kHz
+- $b_5 = \dfrac{4(5)}{5\pi} = 1{,}273\ \text{V}$ en 5 kHz
+
+**(b)** Potencia total (la onda siempre vale ±5 V): $P_T = \dfrac{5^2}{1} = 25\ \text{W}$
+
+Potencia de la fundamental: $P_1 = \dfrac{b_1^2}{2} = \dfrac{6{,}366^2}{2} = 20{,}26\ \text{W}$
+
+$\dfrac{P_1}{P_T} = \dfrac{20{,}26}{25} = 81{,}06\ \%$ $\quad(= 8/\pi^2)$
+
+**Conclusión:** la fundamental concentra más del 80 % de la potencia. Puede comprobarlo con el simulador de este capítulo.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.8" titulo="Ejercicio 1.8 — Espectro de un tren de pulsos" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Un tren de pulsos rectangulares tiene amplitud 1 V, ancho τ = 0,1 ms y periodo T = 0,5 ms. Halle el ciclo de trabajo, la componente DC, la frecuencia del primer nulo, cuántos armónicos hay antes de ese nulo y la amplitud de la fundamental.</p>
+  <div slot="solucion">
+
+**1. Ciclo de trabajo:** $d = \dfrac{\tau}{T} = \dfrac{0{,}1}{0{,}5} = 0{,}2$; fundamental $f_0 = \dfrac{1}{T} = 2\ \text{kHz}$
+
+**2. Componente DC:** $C_0 = A\,d = 1\ \text{V}\times 0{,}2 = 0{,}20\ \text{V}$
+
+**3. Primer nulo:** $f = \dfrac{1}{\tau} = \dfrac{1}{0{,}1\ \text{ms}} = 10\ \text{kHz}$ (el 5.º armónico vale cero)
+
+**4. Armónicos antes del nulo:** 2, 4, 6 y 8 kHz → **4 armónicos**
+
+**5. Fundamental:**
+$A_1 = 2(1)(0{,}2)\left|\dfrac{\sin(0{,}2\pi)}{0{,}2\pi}\right| = 0{,}4 \times 0{,}9355 = 0{,}3742\ \text{V}$
+
+| n | f [kHz] | Amplitud [V] |
+|---|---|---|
+| 1 | 2 | 0,3742 |
+| 2 | 4 | 0,3027 |
+| 3 | 6 | 0,2018 |
+| 4 | 8 | 0,0935 |
+| 5 | 10 | 0 |
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.9" titulo="Ejercicio 1.9 — Leer una señal AM en el analizador de espectros" basado="Tomasi, AM (por confirmar)">
+  <p slot="enunciado">Un analizador de espectros (sistema de 50 Ω) muestra una línea de 10,00 dBm en 1000 kHz y dos líneas de −2,04 dBm en 995 kHz y 1005 kHz. Halle la potencia total, el ancho de banda y el índice de modulación. ¿Qué vería un osciloscopio?</p>
+  <div slot="solucion">
+
+**1. Pasar cada línea a mW:** $10\ \text{dBm} = 10\ \text{mW}$; $\ -2{,}04\ \text{dBm} = 0{,}625\ \text{mW}$
+
+**2. Potencia total (Parseval: se suman las potencias, no los dBm):**
+$P_T = 10 + 0{,}625 + 0{,}625 = 11{,}25\ \text{mW} = 10{,}51\ \text{dBm}$
+
+**3. Ancho de banda:** $B = 1005 - 995 = 10\ \text{kHz}$ (el tono modulante es de 5 kHz)
+
+**4. Índice de modulación:** amplitudes $V_c = \sqrt{2RP_c} = \sqrt{2(50)(0{,}01)} = 1\ \text{V}$ y $V_{BL} = \sqrt{2(50)(0{,}000625)} = 0{,}25\ \text{V}$. Como $V_{BL} = mV_c/2$: $\ m = \dfrac{2(0{,}25)}{1} = 0{,}5$
+
+**Comprobación:** $P_T = P_c(1 + m^2/2) = 10(1{,}125) = 11{,}25\ \text{mW}$ ✓
+
+**5. En el osciloscopio:** una portadora con envolvente entre $V_{\max} = 1{,}5$ V y $V_{\min} = 0{,}5$ V, de donde $m = \dfrac{1{,}5 - 0{,}5}{1{,}5 + 0{,}5} = 0{,}5$. El osciloscopio da $m$, pero el **ancho de banda de 10 kHz** y la potencia de cada banda lateral sólo se leen directamente en el analizador. (Verificado en MATLAB: la potencia calculada en el tiempo, $\overline{x^2}/R$, también da 11,25 mW).
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.10" titulo="Ejercicio 1.10 — Ancho de banda de un pulso de datos" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Un sistema transmite pulsos rectangulares de 1 µs. (a) ¿Dónde está el primer nulo del espectro? (b) ¿Qué porcentaje de la energía está en el lóbulo principal? (c) Si se sube la velocidad a 10 Mb/s (pulsos de 0,1 µs), ¿qué pasa con el ancho de banda?</p>
+  <div slot="solucion">
+
+**(a)** $X(f) = A\tau\,\mathrm{sinc}(f\tau)$ se anula en $f = 1/\tau = 1/(1\ \mu\text{s}) = 1\ \text{MHz}$
+
+**(b)** Integrando numéricamente $|X(f)|^2$ entre $-1/\tau$ y $1/\tau$ (Parseval) se obtiene **90,28 %** de la energía total $A^2\tau$ (calculado en MATLAB).
+
+**(c)** Con $\tau = 0{,}1\ \mu\text{s}$ el primer nulo pasa a **10 MHz**: diez veces más velocidad exige diez veces más ancho de banda.
+
+  </div>
+</Ejercicio>
+
+### Delta de Dirac
+
+<Ejercicio calc="1.11" titulo="Ejercicio 1.11 — Propiedad de muestreo y líneas espectrales" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">(a) Calcule $\displaystyle\int_{-\infty}^{\infty}\cos(2\pi\cdot 1000\,t)\,\delta(t - 0{,}5\ \text{ms})\,dt$. (b) La señal $x(t) = 10\cos(2\pi\cdot 1\ \text{MHz}\cdot t)$ V se aplica a un analizador de espectros de 50 Ω. Escriba $X(f)$ y diga qué muestra la pantalla.</p>
+  <div slot="solucion">
+
+**(a)** Por la propiedad de muestreo, la integral «lee» el coseno en $t = 0{,}5$ ms:
+$\cos(2\pi\cdot 1000 \cdot 0{,}5\times10^{-3}) = \cos(\pi) = -1$
+
+**(b)** Con $\cos(2\pi f_0 t) \leftrightarrow \tfrac{1}{2}[\delta(f - f_0) + \delta(f + f_0)]$:
+
+$X(f) = 5\,\delta(f - 1\ \text{MHz}) + 5\,\delta(f + 1\ \text{MHz})$
+
+Potencia: $P = \dfrac{V_p^2}{2R} = \dfrac{10^2}{2(50)} = 1\ \text{W} = 30\ \text{dBm}$
+
+**Pantalla:** una sola línea en 1 MHz de 30 dBm (el analizador muestra sólo las frecuencias positivas y suma ahí la potencia de las dos deltas). Esa raya **es** la delta de Dirac.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.12" titulo="Ejercicio 1.12 — Canal con eco (multitrayecto)" basado="Tomasi y Blake, propagación (por confirmar)">
+  <p slot="enunciado">Una señal llega a un receptor por el camino directo y por un rebote en un edificio que llega 2 µs después con la mitad de amplitud: $h(t) = \delta(t) + 0{,}5\,\delta(t - 2\ \mu\text{s})$. (a) Escriba la salida $y(t)$ para una entrada $x(t)$. (b) Halle $H(f)$ y su módulo máximo y mínimo. ¿En qué frecuencias ocurren?</p>
+  <div slot="solucion">
+
+**(a)** Por la propiedad $x(t) * \delta(t - t_0) = x(t - t_0)$:
+$y(t) = x(t) + 0{,}5\,x(t - 2\ \mu\text{s})$: la señal más un eco.
+
+**(b)** Transformando cada delta: $H(f) = 1 + 0{,}5\,e^{-j2\pi f (2\ \mu\text{s})}$
+
+- Máximo cuando el eco llega en fase: $|H| = 1 + 0{,}5 = 1{,}5$ (**+3,52 dB**) en $f = 0,\ 500\ \text{kHz},\ 1\ \text{MHz}, \dots$
+- Mínimo cuando llega en contrafase: $|H| = 1 - 0{,}5 = 0{,}5$ (**−6,02 dB**) en $f = 250\ \text{kHz},\ 750\ \text{kHz}, \dots$
+
+El patrón se repite cada $1/(2\ \mu\text{s}) = 500$ kHz.
+
+**Interpretación:** el canal favorece unas frecuencias y atenúa otras: es el **desvanecimiento selectivo en frecuencia** que sufren la telefonía celular y la TV digital, y que los ecualizadores deben corregir.
+
+  </div>
+</Ejercicio>
+
+### Convolución
+
+<Ejercicio calc="1.13" titulo="Ejercicio 1.13 — Convolución discreta: interferencia entre símbolos" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Se transmiten tres bits con valores $x[n] = [1,\ -1,\ 1]$ por un canal digital cuya respuesta al impulso es $h[n] = [1,\ 0{,}5]$ (cada muestra deja un «eco» de la mitad en la siguiente). Calcule la salida $y[n] = x[n] * h[n]$.</p>
+  <div slot="solucion">
+
+**Longitud de la salida:** $3 + 2 - 1 = 4$ muestras. Con $y[n] = \sum_k x[k]\,h[n-k]$:
+
+- $y[0] = x[0]h[0] = 1$
+- $y[1] = x[0]h[1] + x[1]h[0] = 0{,}5 - 1 = -0{,}5$
+- $y[2] = x[1]h[1] + x[2]h[0] = -0{,}5 + 1 = 0{,}5$
+- $y[3] = x[2]h[1] = 0{,}5$
+
+**Resultado:** $y[n] = [1,\ -0{,}5,\ 0{,}5,\ 0{,}5]$ (MATLAB: `conv([1 -1 1],[1 0.5])`)
+
+**Interpretación:** el segundo bit debía valer −1 y llega como −0,5, y el tercero debía valer 1 y llega como 0,5: el eco del bit anterior los «contamina». Esto es **ISI**. Con más ruido, el receptor se equivocaría.
+
+  </div>
+</Ejercicio>
+
+<Ejercicio calc="1.14" titulo="Ejercicio 1.14 — Un bit a través de un canal RC" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Un pulso de 1 V y duración $T = 1\ \mu$s pasa por un canal RC con $h(t) = \dfrac{1}{RC}e^{-t/RC}$ para $t \geq 0$, con $RC = 0{,}5\ \mu$s. Halle la salida en $t = T$ y en $t = 2T$ (cuando empieza el bit siguiente). Compare con la animación.</p>
+  <div slot="solucion">
+
+**1. Convolución para $0 \leq t \leq T$:**
+$y(t) = \displaystyle\int_0^{t}\frac{1}{RC}e^{-(t-\lambda)/RC}\,d\lambda = 1 - e^{-t/RC}$
+
+$y(T) = 1 - e^{-1/0{,}5} = 1 - e^{-2} = 0{,}8647\ \text{V}$
+
+**2. Para $t > T$** (el pulso ya terminó, sólo queda la descarga):
+$y(t) = y(T)\,e^{-(t - T)/RC}$
+
+$y(2T) = 0{,}8647\,e^{-2} = 0{,}1170\ \text{V}$
+
+**Interpretación:** el bit nunca llega a 1 V y, cuando empieza el siguiente, todavía quedan 0,117 V del anterior (≈ 12 %). Si $RC$ crece (canal con menos ancho de banda), la ISI empeora. (Verificado en MATLAB con convolución numérica).
+
+  </div>
+</Ejercicio>
+
+### Ruido
+
+<Ejercicio calc="1.15" titulo="Ejercicio 1.15 — Estadística del ruido" basado="Tomasi cap. 1 · Blake cap. 1 (por confirmar)">
+  <p slot="enunciado">Un voltaje de ruido gaussiano tiene media 0 y desviación estándar de 2 mV, y se aplica a una carga de 50 Ω. (a) Halle su potencia en W y en dBm. (b) ¿Con qué probabilidad el valor instantáneo supera los 6 mV en valor absoluto?</p>
+  <div slot="solucion">
+
+**(a)** Con media cero, $V_{\text{rms}} = \sigma = 2\ \text{mV}$:
+
+$P = \dfrac{V_{\text{rms}}^2}{R} = \dfrac{(2\times10^{-3})^2}{50} = 8\times10^{-8}\ \text{W} = 80\ \text{nW}$
+
+$P_{\text{dBm}} = 10\log_{10}\dfrac{8\times10^{-8}\ \text{W}}{10^{-3}\ \text{W}} = -40{,}97\ \text{dBm}$
+
+**(b)** 6 mV = $3\sigma$:
+
+$P(|v| > 3\sigma) = \mathrm{erfc}(3/\sqrt{2}) = 0{,}0027 = 0{,}27\ \%$
+
+**Interpretación:** sólo 27 de cada 10 000 muestras superan ±6 mV. Por eso en la práctica se dice que el ruido gaussiano casi siempre está entre ±3σ.
+
+  </div>
+</Ejercicio>
+
+## Simulador
+
+Mueva los controles y observe cómo la suma de armónicos se acerca a la señal ideal. En el espectro, las barras rojas son los armónicos que se están sumando.
+
+<SimFourier />
+
+**Para pensar:**
+
+- ¿Por qué la onda triangular se aproxima mucho más rápido que la cuadrada? (Compare cómo decrecen sus coeficientes: $1/n$ contra $1/n^2$).
+- Piense en el control de armónicos como el **ancho de banda de un canal**: con 1 armónico, el canal sólo deja pasar la fundamental. ¿Cuántos armónicos (cuánto ancho de banda) hacen falta para que un bit «cuadrado» siga reconociéndose?
+
+Las demás animaciones del capítulo están junto a su teoría: fasor giratorio (1.3), delta de Dirac (1.8), convolución (1.9) y osciloscopio contra analizador (1.11).
+
+## Laboratorio MATLAB
+
+<div class="aplicacion">
+
+**Sin instalar nada.** Cada laboratorio se puede **ejecutar aquí mismo en el navegador**: cambie los parámetros con los deslizadores o escriba el valor, y las gráficas y la «ventana de comandos» se actualizan al instante con los mismos cálculos del archivo `.m`. El recuadro «Parámetros» muestra las líneas para copiar en MATLAB u Octave si quiere repetir el resultado allí.
+
+</div>
+
+#### Laboratorio 1A: Series de Fourier, espectro y decibelios
+
+<LabInteractivo ids={['1a-sintesis', '1a-espectro', '1a-pulsos']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab01_fourier.m" download>Descargar lab01_fourier.m</a>
+  <a class="lab-boton" href="/guias/guia-lab01.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab01/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 1A</summary>
+
+<Lab01 />
+
+</details>
+
+#### Laboratorio 1B: Fasores, delta de Dirac, convolución y analizador de espectros
+
+<LabInteractivo ids={['1b-fasor', '1b-delta', '1b-convolucion', '1b-isi', '1b-eco', '1b-instrumentos']} />
+
+<p class="lab-botones">
+  <a class="lab-boton" href="/laboratorios/lab01b_tiempo_frecuencia.m" download>Descargar lab01b_tiempo_frecuencia.m</a>
+  <a class="lab-boton" href="/guias/guia-lab01b.pdf" download>Descargar guía PDF</a>
+  <a class="lab-boton secundario" href="/guia/lab01b/" target="_blank">Ver guía en línea</a>
+</p>
+
+<details class="lab-detalle">
+<summary>Ver la guía del laboratorio 1B</summary>
+
+<Lab01b />
+
+</details>
+
+## Ejercicios propuestos
+
+1. Exprese 0,5 W en dBm. **Respuesta:** 26,99 dBm.
+2. Una señal de 10 dBm atraviesa un atenuador de 3 dB, un cable de 7 dB de pérdida y un amplificador de 15 dB. Halle la potencia de salida en dBm y en mW. **Respuesta:** 15 dBm = 31,62 mW.
+3. Para una onda cuadrada simétrica de ±10 V y 5 kHz, halle la frecuencia y la amplitud de la fundamental, de la 3.ª y de la 5.ª armónica. **Respuesta:** 5 kHz → 12,73 V; 15 kHz → 4,244 V; 25 kHz → 2,546 V.
+4. Se multiplican $2\cos(2\pi\cdot 455\ \text{kHz}\cdot t)$ y $3\cos(2\pi\cdot 1455\ \text{kHz}\cdot t)$. ¿Qué frecuencias y amplitudes aparecen? **Respuesta:** 1000 kHz y 1910 kHz, 3 V cada una.
+5. Un ruido gaussiano de media 0 y σ = 1 mV se aplica a 75 Ω. Halle su potencia en dBm. **Respuesta:** −48,75 dBm.
+6. Calcule $\displaystyle\int_{-\infty}^{\infty}(t^2 + 1)\,\delta(t - 3)\,dt$. **Respuesta:** 10.
+7. Calcule la convolución discreta de $x[n] = [2,\ 1]$ con $h[n] = [1,\ -1,\ 0{,}5]$. **Respuesta:** $[2,\ -1,\ 0,\ 0{,}5]$.
+8. Un analizador de espectros muestra tres tonos de 0 dBm, −3 dBm y −10 dBm. Halle la potencia total. **Respuesta:** 1,601 mW = 2,04 dBm.
+9. Una antena de $Z_L = 75 - j30\ \Omega$ se conecta a una línea de 50 Ω. Halle $|\Gamma|$ y la VSWR. **Respuesta:** $|\Gamma| = 0{,}3038$; VSWR = 1,873.
+
+## Autoevaluación
+
+<Autoevaluacion preguntas={[
+  { texto: 'Una ganancia de 20 dB en potencia equivale a multiplicar la potencia por:', opciones: ['2', '20', '100', '1000'], correcta: 2, explicacion: '10^(20/10) = 100.' },
+  { texto: 'Al multiplicar señales de 1 MHz y 10 kHz, las frecuencias que aparecen son:', opciones: ['1 MHz y 10 kHz', '990 kHz y 1010 kHz', '10 MHz', 'Sólo 1010 kHz'], correcta: 1, explicacion: 'Por la identidad cos A cos B aparecen la diferencia y la suma de las frecuencias.' },
+  { texto: 'Una onda cuadrada simétrica contiene:', opciones: ['Sólo armónicos pares', 'Sólo armónicos impares', 'Todos los armónicos', 'Sólo la fundamental'], correcta: 1, explicacion: 'Su simetría de media onda anula los armónicos pares.' },
+  { texto: 'Si el ancho τ de un pulso se reduce a la mitad, el ancho de banda (primer nulo):', opciones: ['Se reduce a la mitad', 'No cambia', 'Se duplica', 'Se cuadruplica'], correcta: 2, explicacion: 'El primer nulo está en 1/τ: menor τ, mayor ancho de banda.' },
+  { texto: 'Para un ruido gaussiano de media cero, el valor eficaz (RMS) es igual a:', opciones: ['La varianza σ²', 'La desviación estándar σ', '3σ', 'El valor pico'], correcta: 1, explicacion: 'V_rms = √E[v²] = σ cuando la media es 0.' },
+  { texto: 'El espectro de un impulso δ(t) es:', opciones: ['Una sola línea en f = 0', 'Plano: contiene todas las frecuencias por igual', 'Una función sinc angosta', 'Cero'], correcta: 1, explicacion: 'δ(t) ↔ 1: por eso un impulso sirve para medir la respuesta de un canal en todas las frecuencias.' },
+  { texto: 'Convolucionar una señal con un canal en el tiempo equivale, en frecuencia, a:', opciones: ['Sumar sus espectros', 'Multiplicar sus espectros', 'Restar sus espectros', 'Dividir sus espectros'], correcta: 1, explicacion: 'x(t) * h(t) ↔ X(f)·H(f).' },
+  { texto: 'Un amplificador genera una 2.ª armónica 40 dB por debajo de la fundamental. ¿Con qué instrumento se detecta fácilmente?', opciones: ['Osciloscopio', 'Analizador de espectros', 'Multímetro', 'Ninguno, es imposible'], correcta: 1, explicacion: '−40 dB es 1/100 en voltaje: invisible en el osciloscopio, pero una línea clara en el analizador (80 a 120 dB de rango dinámico).' },
+  { texto: 'Un símbolo I/Q con I = 3 V y Q = 4 V tiene una amplitud de:', opciones: ['7 V', '5 V', '1 V', '12 V'], correcta: 1, explicacion: '|3 + j4| = √(9 + 16) = 5 V.' },
+]} />

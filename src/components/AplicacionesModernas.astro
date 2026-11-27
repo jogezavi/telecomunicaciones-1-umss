@@ -1,0 +1,73 @@
+---
+// Tarjetas animadas: dónde se usan hoy AM, SSB, FM y PM (y sus descendientes digitales).
+type Tarjeta = { titulo: string; modulacion: string; anim: 'ondas' | 'avion' | 'qam' | 'radar' | 'satelite' | 'chirp' | 'pll' | 'bluetooth' | 'lnb'; texto: string; dato: string };
+const tarjetas: Tarjeta[] = [
+  { titulo: 'Radio AM y onda corta', modulacion: 'AM', anim: 'ondas', texto: 'Las emisoras de onda media llegan a cientos de kilómetros de noche por la ionosfera; en onda corta, a otros continentes.', dato: 'Banda MF: 535–1705 kHz, canales de 10 kHz' },
+  { titulo: 'Aviación civil', modulacion: 'AM', anim: 'avion', texto: 'Las comunicaciones piloto–torre siguen en AM: si dos estaciones transmiten a la vez, se oyen ambas (en FM una taparía a la otra por el efecto de captura).', dato: 'VHF aeronáutica: 118–137 MHz' },
+  { titulo: 'QAM: AM en cuadratura', modulacion: 'AM + PM', anim: 'qam', texto: 'Dos portadoras AM desfasadas 90° (I y Q) forman la QAM, base de 4G, 5G, Wi-Fi, TV digital y los cable-módems.', dato: 'Wi-Fi 6 usa hasta 1024-QAM' },
+  { titulo: 'Radioaficionados y HF', modulacion: 'SSB', anim: 'ondas', texto: 'La SSB pone toda la potencia en la información y ocupa la mitad del ancho de banda: ideal para enlaces de emergencia de larga distancia.', dato: 'Ancho de banda de voz: ≈ 2,7 kHz' },
+  { titulo: 'Radio FM y radios portátiles', modulacion: 'FM', anim: 'ondas', texto: 'Radiodifusión de alta fidelidad con datos RDS; FM de banda angosta en radios de policía, bomberos y mineros.', dato: 'FM comercial: 88–108 MHz, Δf = 75 kHz' },
+  { titulo: 'Radar de autos (FMCW)', modulacion: 'FM', anim: 'radar', texto: 'El auto emite un «chirp» cuya frecuencia sube en el tiempo; la diferencia con el eco revela la distancia y la velocidad: frenado de emergencia y control de crucero.', dato: 'Banda de 76–81 GHz' },
+  { titulo: 'Bluetooth e IoT', modulacion: 'FM digital (GFSK)', anim: 'bluetooth', texto: 'Bluetooth transmite bits cambiando la frecuencia (FSK gaussiana); LoRa usa chirps de FM para llegar a kilómetros con muy poca energía.', dato: 'Bluetooth: banda de 2,4 GHz' },
+  { titulo: 'GPS y satélites', modulacion: 'PM digital (PSK)', anim: 'satelite', texto: 'El GPS y los enlaces satelitales codifican bits en la fase de la portadora (BPSK, QPSK, 8PSK): la amplitud constante permite amplificadores eficientes.', dato: 'GPS L1: 1575,42 MHz' },
+  { titulo: 'PLL: en todos los equipos', modulacion: 'FM/PM', anim: 'pll', texto: 'Cada celular, radio y computadora tiene PLL: generan las frecuencias de los canales, recuperan relojes y demodulan.', dato: 'Sintetizador de un celular: miles de canales con un solo cristal' },
+  { titulo: 'Superheterodino satelital', modulacion: 'Mezcla', anim: 'lnb', texto: 'El LNB en el foco de la antena parabólica es un mezclador: baja la señal de 10,7–12,75 GHz a 950–2150 MHz para que viaje por el coaxial.', dato: 'FI de TV satelital: 950–2150 MHz' },
+];
+
+function animacion(a: Tarjeta['anim']) {
+  switch (a) {
+    case 'ondas': return `<svg viewBox="0 0 120 60"><path d="M20 55 V20 M12 12 L20 20 L28 12" class="ap-trazo"/>${[0, 1, 2].map((i) => `<circle cx="20" cy="16" r="10" class="ap-onda" style="animation-delay:${i * 0.6}s"/>`).join('')}</svg>`;
+    case 'avion': return `<svg viewBox="0 0 120 60"><g class="ap-avion"><path d="M10 30 L40 26 L52 14 L56 14 L50 27 L70 28 L76 22 L80 22 L77 30 L80 38 L76 38 L70 32 L50 33 L56 46 L52 46 L40 34 L10 30 Z" class="ap-relleno"/></g><path d="M100 58 V34 M94 28 L100 34 L106 28" class="ap-trazo"/>${[0, 1].map((i) => `<circle cx="100" cy="30" r="8" class="ap-onda" style="animation-delay:${i * 0.8}s"/>`).join('')}</svg>`;
+    case 'qam': return `<svg viewBox="0 0 120 60"><path d="M60 4 V56 M32 30 H88" class="ap-eje"/>${[-1, -1 / 3, 1 / 3, 1].flatMap((i) => [-1, -1 / 3, 1 / 3, 1].map((q) => `<circle cx="${60 + i * 22}" cy="${30 - q * 22}" r="2.6" class="ap-punto"/>`)).join('')}<circle r="4.5" class="ap-simbolo"/></svg>`;
+    case 'radar': return `<svg viewBox="0 0 120 60"><rect x="6" y="30" width="34" height="14" rx="4" class="ap-relleno"/><circle cx="14" cy="46" r="4" class="ap-relleno"/><circle cx="32" cy="46" r="4" class="ap-relleno"/><rect x="88" y="30" width="26" height="14" rx="4" class="ap-relleno" opacity="0.6"/><path d="M42 36 L86 30 M42 38 L86 44" class="ap-haz"/><circle cx="44" cy="37" r="3" class="ap-pulso"/></svg>`;
+    case 'satelite': return `<svg viewBox="0 0 120 60"><circle cx="60" cy="70" r="30" class="ap-tierra"/><g class="ap-orbita"><rect x="-6" y="-4" width="12" height="8" class="ap-relleno"/><rect x="-18" y="-2" width="10" height="4" class="ap-panel"/><rect x="8" y="-2" width="10" height="4" class="ap-panel"/></g></svg>`;
+    case 'chirp':
+    case 'bluetooth': return `<svg viewBox="0 0 120 60"><path class="ap-fsk" d="M0 30 ${Array.from({ length: 24 }, (_, i) => { const f = i % 6 < 3 ? 5 : 2.5; return `q ${f} -16 ${f * 2} 0 t ${f * 2} 0`; }).join(' ')}"/></svg>`;
+    case 'pll': return `<svg viewBox="0 0 120 60"><rect x="10" y="8" width="30" height="18" rx="3" class="ap-trazo"/><rect x="80" y="8" width="30" height="18" rx="3" class="ap-trazo"/><rect x="45" y="36" width="30" height="18" rx="3" class="ap-trazo"/><path d="M40 17 H80 M95 26 V45 H75 M45 45 H25 V26" class="ap-lazo"/></svg>`;
+    case 'lnb': return `<svg viewBox="0 0 120 60"><path d="M10 10 Q40 30 10 52" class="ap-trazo"/><path d="M14 31 H38" class="ap-trazo"/><rect x="38" y="25" width="16" height="12" rx="2" class="ap-relleno"/><path d="M54 31 H116" class="ap-lazo"/></svg>`;
+  }
+}
+---
+<div class="ap-rejilla">
+  {tarjetas.map((t) => (
+    <article class="ap-tarjeta">
+      <div class="ap-anim" set:html={animacion(t.anim)} />
+      <p class="ap-mod">{t.modulacion}</p>
+      <h4>{t.titulo}</h4>
+      <p>{t.texto}</p>
+      <p class="ap-dato">{t.dato}</p>
+    </article>
+  ))}
+</div>
+
+<style is:global>
+  .ap-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 0.9rem; margin: 1rem 0; }
+  .ap-tarjeta { border: 1px solid var(--borde); border-radius: var(--radio); padding: 0.7rem 0.9rem; background: #fff; }
+  .ap-tarjeta h4 { margin: 0.1rem 0 0.3rem; color: var(--azul); font-size: 1rem; }
+  .ap-tarjeta p { margin: 0.2rem 0; font-size: 0.85rem; line-height: 1.45; }
+  .ap-mod { display: inline-block; font-size: 0.72rem !important; font-weight: 700; color: #fff; background: var(--rojo); border-radius: 999px; padding: 0.05rem 0.55rem; }
+  .ap-dato { color: var(--texto-suave); font-style: italic; }
+  .ap-anim svg { width: 100%; height: 70px; background: #0f1d33; border-radius: 6px; }
+  .ap-trazo { fill: none; stroke: #9cc3ff; stroke-width: 2; stroke-linecap: round; }
+  .ap-relleno { fill: #9cc3ff; }
+  .ap-eje { stroke: #3a5376; stroke-width: 1; }
+  .ap-onda { fill: none; stroke: #ffcf5c; stroke-width: 2; animation: ap-onda 1.8s linear infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes ap-onda { from { transform: scale(0.3); opacity: 1; } to { transform: scale(4); opacity: 0; } }
+  .ap-avion { animation: ap-avion 5s linear infinite; }
+  @keyframes ap-avion { from { transform: translateX(-80px); } to { transform: translateX(40px); } }
+  .ap-punto { fill: #6d8fbf; }
+  .ap-simbolo { fill: #ffcf5c; animation: ap-qam 4s steps(1) infinite; }
+  @keyframes ap-qam { 0% { transform: translate(38px, 8px); } 20% { transform: translate(82px, 52px); } 40% { transform: translate(53px, 23px); } 60% { transform: translate(67px, 8px); } 80% { transform: translate(38px, 37px); } }
+  .ap-haz { stroke: #ffcf5c; stroke-width: 1.5; stroke-dasharray: 4 4; animation: ap-dash 0.8s linear infinite; }
+  @keyframes ap-dash { to { stroke-dashoffset: -16; } }
+  .ap-pulso { fill: #ff6b6b; animation: ap-pulso 1.4s ease-in-out infinite; }
+  @keyframes ap-pulso { 0% { transform: translateX(0); } 50% { transform: translateX(42px); } 100% { transform: translateX(0); } }
+  .ap-tierra { fill: #2f6e4a; }
+  .ap-orbita { animation: ap-orbita 6s linear infinite; transform-origin: 60px 70px; }
+  @keyframes ap-orbita { from { transform: rotate(-70deg) translate(0, -55px); } to { transform: rotate(70deg) translate(0, -55px); } }
+  .ap-panel { fill: #4f8cff; }
+  .ap-fsk { fill: none; stroke: #ffcf5c; stroke-width: 2; animation: ap-fsk 3s linear infinite; }
+  @keyframes ap-fsk { from { transform: translateX(0); } to { transform: translateX(-45px); } }
+  .ap-lazo { fill: none; stroke: #ffcf5c; stroke-width: 2; stroke-dasharray: 3 5; animation: ap-dash 0.9s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .ap-anim * { animation: none !important; } }
+</style>
