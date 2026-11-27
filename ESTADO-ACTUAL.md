@@ -46,6 +46,7 @@
 - Pendiente acordado: el docente pidió un bloque grande sobre medios de transmisión, espectro, antenas, Tupak Katari vs Starlink, fibra/coaxial/cobre con simulaciones (ruido, interferencia, atenuación, distorsión). Se propuso hacerlo como nuevo capítulo 5 ampliado; los datos del TKSat-1 y Starlink deben investigarse en fuentes oficiales antes de escribir.
 - Corregido: en el bloque «Parámetros para el .m», los valores convertidos (kHz → Hz) ya no llevan un comentario de unidad equivocado.
 - Nota técnica dejada en la teoría: en el tiempo SÍ se puede obtener la potencia total (Vrms); lo que no se obtiene es su reparto en frecuencia, el ancho de banda ni las componentes débiles.
+- 2026-11-27: Cap. 5, autoevaluación ampliada de 10 a 60 preguntas (50 nuevas, repartidas por 5.1–5.6: espectro, par trenzado, coaxial, fibra, propagación, presupuesto de enlace, antenas, satélites Tupak Katari/Starlink y aplicaciones), cada una con su explicación. Respuestas numéricas verificadas con `verificacion/verif_autoeval_cap5.m` (MATLAB R2024a). Comprobado en el navegador: 60 preguntas; todas bien da «60 de 60», todas mal da «0 de 60»; 0 errores de fórmulas.
 
 ## Decisiones tomadas
 - Sitio público, sin cuentas en la versión 1 (entregas por la plataforma actual del docente).
