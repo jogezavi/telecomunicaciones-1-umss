@@ -2,7 +2,8 @@
 
 ## Retomar aquí
 - Fase actual: **3 Capítulos 2 a 5**. Caps. 1, 2 y 3 aprobados (2026-11-26). Cap. 4 completo en borrador, espera revisión del docente.
-- Falta del docente: revisar el cap. 4; confirmar los números de capítulo de Tomasi y Blake; crear cuentas de GitHub y Netlify; configurar nombre y correo en Git (sin eso no hay commit).
+- Falta del docente: revisar el cap. 4; confirmar los números de capítulo de Tomasi y Blake; crear la cuenta de Netlify.
+- Código en GitHub: https://github.com/jogezavi/telecomunicaciones-1-umss (rama main). Para subir cambios: `git push`. Si GitHub pide sesión y no aparece ventana, usar el código en la terminal: `$env:GCM_GITHUB_AUTHMODES = 'device'; $env:GCM_GUI_PROMPT = 'false'; git push` y escribir el código en https://github.com/login/device.
 - Siguiente paso: correcciones del cap. 4 y luego cap. 5 (Aplicaciones) con el mismo modelo (teoría + «¿para qué sirve?» + simulación por sección, ejercicios con datos editables, lab .m + web + PDF).
 - Regenerar las guías PDF después de cambiar un laboratorio: `powershell -ExecutionPolicy Bypass -File scripts\generar-pdf.ps1`
 - Ver el sitio en la PC: `npm run dev` y abrir http://localhost:4321
@@ -47,6 +48,7 @@
 - Corregido: en el bloque «Parámetros para el .m», los valores convertidos (kHz → Hz) ya no llevan un comentario de unidad equivocado.
 - Nota técnica dejada en la teoría: en el tiempo SÍ se puede obtener la potencia total (Vrms); lo que no se obtiene es su reparto en frecuencia, el ancho de banda ni las componentes débiles.
 - 2026-11-27: Cap. 5, autoevaluación ampliada de 10 a 60 preguntas (50 nuevas, repartidas por 5.1–5.6: espectro, par trenzado, coaxial, fibra, propagación, presupuesto de enlace, antenas, satélites Tupak Katari/Starlink y aplicaciones), cada una con su explicación. Respuestas numéricas verificadas con `verificacion/verif_autoeval_cap5.m` (MATLAB R2024a). Comprobado en el navegador: 60 preguntas; todas bien da «60 de 60», todas mal da «0 de 60»; 0 errores de fórmulas.
+- 2026-11-27: Proyecto conectado a GitHub (jogezavi/telecomunicaciones-1-umss) y primer push de la rama main (3 commits, 159 objetos). Comprobado: el commit de GitHub es igual al de la PC. La ventana de inicio de sesión de Git no funcionó; se entró con el código de dispositivo.
 
 ## Decisiones tomadas
 - Sitio público, sin cuentas en la versión 1 (entregas por la plataforma actual del docente).
